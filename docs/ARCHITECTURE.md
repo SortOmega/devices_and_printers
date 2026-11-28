@@ -89,6 +89,15 @@ in the device list. System-known printers and Bluetooth devices may remain
 visible when disconnected so users can distinguish saved devices from active
 devices.
 
+On Linux, connected displays are discovered from DRM/sysfs connector state and
+EDID, with `xrandr` supplying active display-mode details when available.
+Treat generic display identities as monitors; classify televisions and Smart
+TVs only from explicit model-name signals, not from HDMI transport alone.
+Classify eDP/LVDS/DSI as integrated connectors, HDMI as HDMI, and DP as
+DisplayPort. Preserve the connector name as the device port. Display-specific
+attributes belong in `additionalDetails`, while an unambiguously associated
+HDMI audio output is represented as a speaker `DeviceComponent`.
+
 ## Feature Structure
 
 Use a structure like this for feature work:

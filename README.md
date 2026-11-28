@@ -28,6 +28,17 @@ The first implementation queries the Linux system and displays:
 - Headphones and jack microphones reported by PipeWire/PulseAudio through
   `pactl`, using only physically available audio ports and excluding internal
   digital microphones and monitor sources.
+- Connected monitors and HDMI televisions discovered from Linux DRM/sysfs and
+  identified with EDID. The details panel includes the connector, manufacturer,
+  model, supported and active resolutions, refresh rate, physical size, product
+  code, and serial number when available. Generic display names are classified
+  as monitors; only explicit TV/Smart TV model signals classify a television,
+  so HDMI alone is not treated as proof that a display is a TV. Integrated
+  eDP/LVDS/DSI displays are identified as integrated rather than HDMI, and
+  their actual connector name is shown in the details panel. DisplayPort
+  connectors are classified separately. An available HDMI/DisplayPort audio
+  sink is shown as a speaker component when it can be associated unambiguously
+  with the single connected HDMI display.
 - Built-in Bluetooth adapters and controllers are excluded because they are
   system infrastructure, not user-interactable peripherals.
 - System-configured printers and devices known to the operating system.

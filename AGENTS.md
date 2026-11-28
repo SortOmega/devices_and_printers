@@ -143,3 +143,17 @@ CUPS printers and plotters must use a non-empty CUPS `Description` as their
 visible name. Preserve the CUPS queue name in the stable ID and
 `additionalDetails.queueName`; fall back to the queue name only when the
 description is missing or blank.
+
+Linux display discovery must use DRM/sysfs connector status and EDID data, with
+`xrandr` for active mode details when available. Keep a stable connector-based
+device ID and expose available display data (manufacturer, model, resolution,
+refresh rate, physical size, product code, and serial number) in the details
+panel. Classify a display as a television or Smart TV only when its EDID model
+contains an explicit TV/platform signal; HDMI by itself is not evidence that a
+display is a television. Identify eDP/LVDS/DSI connectors as integrated, HDMI
+connectors as HDMI, and DP connectors as DisplayPort; never report an
+integrated display as HDMI. Preserve the actual connector name as its port for
+the details panel. Associate HDMI/DisplayPort audio as a speaker component
+only when there is exactly one connected HDMI display and an available
+matching audio port. Localize all new panel labels and test discovery with
+temporary DRM/sysfs fixtures rather than host hardware.
