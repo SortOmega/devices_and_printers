@@ -120,7 +120,7 @@ class _InfoTab extends StatelessWidget {
       if (device.details != null)
         _DetailRow(label: l10n.deviceDetails, value: device.details!),
       for (final entry in device.additionalDetails.entries)
-        _DetailRow(label: entry.key, value: entry.value),
+        _DetailRow(label: detailLabel(entry.key, l10n), value: entry.value),
     ];
     if (device.components.isNotEmpty) {
       rows.add(
@@ -176,7 +176,7 @@ class _ComponentCard extends StatelessWidget {
       if (component.details != null)
         _DetailRow(label: l10n.deviceDetails, value: component.details!),
       for (final entry in component.additionalDetails.entries)
-        _DetailRow(label: entry.key, value: entry.value),
+        _DetailRow(label: detailLabel(entry.key, l10n), value: entry.value),
     ];
     return Card(
       margin: const EdgeInsets.only(bottom: 10),

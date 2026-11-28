@@ -2,14 +2,19 @@ import 'dart:async';
 
 import '../data_sources/system_command_runner.dart';
 import '../data_sources/device_cache.dart';
+import '../data_sources/linux_display_discovery.dart';
 import '../../domain/models/device.dart';
 import '../../domain/repositories/device_repository.dart';
 
 class SystemDeviceRepository implements DeviceRepository {
-  SystemDeviceRepository({SystemCommandRunner? commandRunner, this.cache})
-    : _commandRunner = commandRunner ?? ProcessSystemCommandRunner();
+  SystemDeviceRepository({
+    SystemCommandRunner? commandRunner,
+    this._displayDiscovery,
+    this.cache,
+  }) : _commandRunner = commandRunner ?? ProcessSystemCommandRunner();
 
   final SystemCommandRunner _commandRunner;
+  final LinuxDisplayDiscovery? _displayDiscovery;
   final DeviceCache? cache;
 
   @override
@@ -21,6 +26,7 @@ class SystemDeviceRepository implements DeviceRepository {
       _commandRunner.run('bluetoothctl', ['devices', 'Connected']),
       _commandRunner.run('pactl', ['list', 'sinks']),
       _commandRunner.run('pactl', ['list', 'sources']),
+      _commandRunner.run('xrandr', ['--current', '--query']),
     ]);
 
     final printerDescriptions = await _getPrinterDescriptions(
@@ -38,6 +44,7 @@ class SystemDeviceRepository implements DeviceRepository {
     };
 
     final printers = _parsePrinters(results[0].stdout, printerDescriptions);
+    final displayDiscovery = _displayDiscovery;
     final discoveredDevices = [
       ...printers,
       ..._parseUsbDevices(results[1].stdout, printers),
@@ -47,6 +54,11 @@ class SystemDeviceRepository implements DeviceRepository {
         bluetoothInfo,
       ),
       ..._parseAudioDevices(results[4].stdout, results[5].stdout),
+      if (displayDiscovery != null)
+        ...await displayDiscovery.discover(
+          xrandrOutput: results[6].stdout,
+          audioSinksOutput: results[4].stdout,
+        ),
     ];
     final devices = _mergeEquivalentDevices(discoveredDevices);
     if (cache != null) {

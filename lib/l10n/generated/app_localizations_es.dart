@@ -177,6 +177,12 @@ class AppLocalizationsEs extends AppLocalizations {
   String get monitors => 'Monitores';
 
   @override
+  String get televisions => 'Televisores';
+
+  @override
+  String get smartTvs => 'Smart TVs';
+
+  @override
   String get headsets => 'Auriculares';
 
   @override
@@ -217,6 +223,15 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get audioJack => 'Conector de audio';
+
+  @override
+  String get hdmi => 'HDMI';
+
+  @override
+  String get displayPort => 'DisplayPort';
+
+  @override
+  String get integrated => 'Integrado';
 
   @override
   String get network => 'Red';
@@ -274,6 +289,42 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get networkDevices => 'Dispositivos de red';
+
+  @override
+  String get displayConnector => 'Conector de pantalla';
+
+  @override
+  String get displayManufacturer => 'Fabricante EDID';
+
+  @override
+  String get displayModel => 'Modelo de pantalla';
+
+  @override
+  String get displayResolution => 'Resolución actual';
+
+  @override
+  String get displayRefreshRate => 'Frecuencia de actualización';
+
+  @override
+  String get displaySupportedResolutions => 'Resoluciones compatibles';
+
+  @override
+  String get displayPhysicalSize => 'Tamaño físico';
+
+  @override
+  String get displayProductCode => 'Código de producto EDID';
+
+  @override
+  String get displaySerialNumber => 'Número de serie EDID';
+
+  @override
+  String get audioSampleSpecification => 'Formato de audio';
+
+  @override
+  String get audioChannelMap => 'Canales de audio';
+
+  @override
+  String get audioSinkState => 'Estado de salida de audio';
 
   @override
   String get networkScanInProgress => 'Buscando dispositivos en la red…';

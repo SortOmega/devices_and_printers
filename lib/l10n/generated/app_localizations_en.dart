@@ -177,6 +177,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get monitors => 'Monitors';
 
   @override
+  String get televisions => 'Televisions';
+
+  @override
+  String get smartTvs => 'Smart TVs';
+
+  @override
   String get headsets => 'Headsets';
 
   @override
@@ -217,6 +223,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get audioJack => 'Audio jack';
+
+  @override
+  String get hdmi => 'HDMI';
+
+  @override
+  String get displayPort => 'DisplayPort';
+
+  @override
+  String get integrated => 'Integrated';
 
   @override
   String get network => 'Network';
@@ -274,6 +289,42 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get networkDevices => 'Network devices';
+
+  @override
+  String get displayConnector => 'Display connector';
+
+  @override
+  String get displayManufacturer => 'EDID manufacturer';
+
+  @override
+  String get displayModel => 'Display model';
+
+  @override
+  String get displayResolution => 'Current resolution';
+
+  @override
+  String get displayRefreshRate => 'Refresh rate';
+
+  @override
+  String get displaySupportedResolutions => 'Supported resolutions';
+
+  @override
+  String get displayPhysicalSize => 'Physical size';
+
+  @override
+  String get displayProductCode => 'EDID product code';
+
+  @override
+  String get displaySerialNumber => 'EDID serial number';
+
+  @override
+  String get audioSampleSpecification => 'Audio sample format';
+
+  @override
+  String get audioChannelMap => 'Audio channels';
+
+  @override
+  String get audioSinkState => 'Audio output state';
 
   @override
   String get networkScanInProgress => 'Searching for devices on the network…';

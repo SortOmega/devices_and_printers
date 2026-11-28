@@ -14,6 +14,7 @@ import 'core/theme/theme_storage.dart';
 import 'features/devices/data/repositories/system_device_repository.dart';
 import 'features/devices/data/data_sources/network_device_scanner.dart';
 import 'features/devices/data/data_sources/device_cache.dart';
+import 'features/devices/data/data_sources/linux_display_discovery.dart';
 import 'features/devices/domain/models/device.dart';
 import 'features/devices/domain/repositories/device_repository.dart';
 import 'features/devices/presentation/view_models/device_list_view_model.dart';
@@ -36,7 +37,10 @@ Future<void> main() async {
   await themeProvider.initialize();
   await networkSettings.initialize();
   final deviceCache = DeviceCache(preferences);
-  final repository = SystemDeviceRepository(cache: deviceCache);
+  final repository = SystemDeviceRepository(
+    cache: deviceCache,
+    displayDiscovery: LinuxDisplayDiscovery(),
+  );
   runApp(
     MyApp(
       localeProvider: localeProvider,

@@ -8,6 +8,8 @@ String labelForType(DeviceType type, AppLocalizations l10n) {
     DeviceType.printer => l10n.printers,
     DeviceType.plotter => l10n.plotters,
     DeviceType.monitor => l10n.monitors,
+    DeviceType.television => l10n.televisions,
+    DeviceType.smartTv => l10n.smartTvs,
     DeviceType.headset => l10n.headsets,
     DeviceType.microphone => l10n.microphones,
     DeviceType.mouse => l10n.mice,
@@ -28,6 +30,7 @@ IconData iconForDevice(Device device) {
   return switch (device.type) {
     DeviceType.printer || DeviceType.plotter => Icons.print,
     DeviceType.monitor => Icons.monitor,
+    DeviceType.television || DeviceType.smartTv => Icons.tv,
     DeviceType.headset => Icons.headset,
     DeviceType.microphone => Icons.mic,
     DeviceType.mouse => Icons.mouse,
@@ -49,9 +52,30 @@ String connectionLabel(DeviceConnection connection, AppLocalizations l10n) {
     DeviceConnection.usb => l10n.usb,
     DeviceConnection.bluetooth => l10n.bluetooth,
     DeviceConnection.audioJack => l10n.audioJack,
+    DeviceConnection.hdmi => l10n.hdmi,
+    DeviceConnection.displayPort => l10n.displayPort,
+    DeviceConnection.integrated => l10n.integrated,
     DeviceConnection.network => l10n.network,
     DeviceConnection.local => l10n.local,
     DeviceConnection.unknown => l10n.unknownConnection,
+  };
+}
+
+String detailLabel(String key, AppLocalizations l10n) {
+  return switch (key) {
+    'displayConnector' => l10n.displayConnector,
+    'displayManufacturer' => l10n.displayManufacturer,
+    'displayModel' => l10n.displayModel,
+    'displayResolution' => l10n.displayResolution,
+    'displayRefreshRate' => l10n.displayRefreshRate,
+    'displaySupportedResolutions' => l10n.displaySupportedResolutions,
+    'displayPhysicalSize' => l10n.displayPhysicalSize,
+    'displayProductCode' => l10n.displayProductCode,
+    'displaySerialNumber' => l10n.displaySerialNumber,
+    'audioSampleSpecification' => l10n.audioSampleSpecification,
+    'audioChannelMap' => l10n.audioChannelMap,
+    'audioSinkState' => l10n.audioSinkState,
+    _ => key,
   };
 }
 

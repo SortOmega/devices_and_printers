@@ -416,6 +416,18 @@ abstract class AppLocalizations {
   /// **'Monitors'**
   String get monitors;
 
+  /// No description provided for @televisions.
+  ///
+  /// In en, this message translates to:
+  /// **'Televisions'**
+  String get televisions;
+
+  /// No description provided for @smartTvs.
+  ///
+  /// In en, this message translates to:
+  /// **'Smart TVs'**
+  String get smartTvs;
+
   /// No description provided for @headsets.
   ///
   /// In en, this message translates to:
@@ -499,6 +511,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Audio jack'**
   String get audioJack;
+
+  /// No description provided for @hdmi.
+  ///
+  /// In en, this message translates to:
+  /// **'HDMI'**
+  String get hdmi;
+
+  /// No description provided for @displayPort.
+  ///
+  /// In en, this message translates to:
+  /// **'DisplayPort'**
+  String get displayPort;
+
+  /// No description provided for @integrated.
+  ///
+  /// In en, this message translates to:
+  /// **'Integrated'**
+  String get integrated;
 
   /// No description provided for @network.
   ///
@@ -613,6 +643,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Network devices'**
   String get networkDevices;
+
+  /// No description provided for @displayConnector.
+  ///
+  /// In en, this message translates to:
+  /// **'Display connector'**
+  String get displayConnector;
+
+  /// No description provided for @displayManufacturer.
+  ///
+  /// In en, this message translates to:
+  /// **'EDID manufacturer'**
+  String get displayManufacturer;
+
+  /// No description provided for @displayModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Display model'**
+  String get displayModel;
+
+  /// No description provided for @displayResolution.
+  ///
+  /// In en, this message translates to:
+  /// **'Current resolution'**
+  String get displayResolution;
+
+  /// No description provided for @displayRefreshRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh rate'**
+  String get displayRefreshRate;
+
+  /// No description provided for @displaySupportedResolutions.
+  ///
+  /// In en, this message translates to:
+  /// **'Supported resolutions'**
+  String get displaySupportedResolutions;
+
+  /// No description provided for @displayPhysicalSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Physical size'**
+  String get displayPhysicalSize;
+
+  /// No description provided for @displayProductCode.
+  ///
+  /// In en, this message translates to:
+  /// **'EDID product code'**
+  String get displayProductCode;
+
+  /// No description provided for @displaySerialNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'EDID serial number'**
+  String get displaySerialNumber;
+
+  /// No description provided for @audioSampleSpecification.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio sample format'**
+  String get audioSampleSpecification;
+
+  /// No description provided for @audioChannelMap.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio channels'**
+  String get audioChannelMap;
+
+  /// No description provided for @audioSinkState.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio output state'**
+  String get audioSinkState;
 
   /// No description provided for @networkScanInProgress.
   ///

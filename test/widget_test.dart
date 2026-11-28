@@ -302,7 +302,8 @@ void main() {
     expect(find.text('Acme'), findsOneWidget);
     await tester.drag(find.byType(ListView).last, const Offset(0, -250));
     await tester.pumpAndSettle();
-    expect(find.text('DisplayPort'), findsOneWidget);
+    expect(find.text('Integrated'), findsOneWidget);
+    expect(find.text('eDP-1'), findsOneWidget);
     expect(find.text('Components'), findsOneWidget);
     expect(find.text('Display output', skipOffstage: false), findsOneWidget);
     expect(find.text('Monitor speakers', skipOffstage: false), findsOneWidget);
@@ -477,8 +478,8 @@ class _DetailsRepository implements DeviceRepository {
       name: 'Detailed Monitor',
       vendor: 'Acme',
       type: DeviceType.monitor,
-      connection: DeviceConnection.usb,
-      connectionPort: 'DisplayPort',
+      connection: DeviceConnection.integrated,
+      connectionPort: 'eDP-1',
       status: DeviceStatus.active,
       components: [
         DeviceComponent(

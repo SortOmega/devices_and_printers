@@ -2,6 +2,8 @@ enum DeviceType {
   printer,
   plotter,
   monitor,
+  television,
+  smartTv,
   headset,
   microphone,
   mouse,
@@ -17,7 +19,17 @@ enum DeviceType {
   networkDevice,
 }
 
-enum DeviceConnection { usb, bluetooth, audioJack, network, local, unknown }
+enum DeviceConnection {
+  usb,
+  bluetooth,
+  audioJack,
+  hdmi,
+  displayPort,
+  integrated,
+  network,
+  local,
+  unknown,
+}
 
 enum DeviceStatus { active, inactive, disconnected }
 
