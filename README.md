@@ -1,3 +1,7 @@
+<div align="center">
+  <img height="256px" src="/lib/assets/favicon/favicon.png" alt="App Icon"/>
+</div>
+
 # Devices and Printers
 
 Devices and Printers is a Flutter desktop application for Linux that
