@@ -1,0 +1,20 @@
+[Desktop Entry]
+Type=Application
+Exec=DevicesAndPrinters
+Icon=com.sortomega.DevicesAndPrinters
+Terminal=false
+Categories=Utility;
+Keywords=devices;printers;usb;network;utility;utilidad;redes;dispositivos;impresoras;gestión;sortomega;
+StartupWMClass=DevicesAndPrinters
+# Application name
+Name=Devices and Printers
+Name[es]=Dispositivos e Impresoras
+Name[en]=Devices and Printers
+# Descriptive name
+GenericName=Your devices and printers in one place
+GenericName[es]=Tus dispositivos e impresoras en un solo lugar
+GenericName[en]=Your devices and printers in one place
+# Description
+Comment=Manage all your devices and printers, both local and networked
+Comment[es]=Gestiona todos tus dispositivos e impresoras tanto locales como de red
+Comment[en]=Manage all your devices and printers, both local and networked

@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>com.sortomega.DevicesAndPrinters</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+
+  <name>Devices and Printers</name>
+  <name xml:lang="es">Dispositivos e Impresoras</name>
+  <summary>Manage all your devices and printers, both local and networked</summary>
+    <summary xml:lang="es">Gestiona todos tus dispositivos e impresoras, tanto locales como en red</summary>
+
+  <description>
+    <p>
+        Devices and Printers is a desktop utility that allows you to manage all your devices and printers in one place. It provides an intuitive interface to view, add, and configure both local and networked devices, making it easier to keep track of your hardware.
+    </p>
+    <p xml:lang="es">
+        Dispositivos e Impresoras es una utilidad de escritorio que te permite gestionar todos tus dispositivos e impresoras en un solo lugar. Proporciona una interfaz intuitiva para ver, agregar y configurar tanto dispositivos locales como en red, facilitando el seguimiento de tu hardware.
+    </p>
+    
+    <ul>
+      <li>Easy to use interface</li>
+      <li>Support for both local and networked devices</li>
+      <li>Comprehensive device management</li>
+      <li xml:lang="es">Interfaz fácil de usar</li>
+      <li xml:lang="es">Soporte para dispositivos locales y en red</li>
+      <li xml:lang="es">Gestión integral de dispositivos</li>
+    </ul>
+  </description>
+
+  <launchable type="desktop-id">com.sortomega.DevicesAndPrinters.desktop</launchable>
+
+  <url type="homepage">https://www.sortomega.com</url>
+  <url type="bugtracker">https://github.com/SortOmega/devices_and_printers/issues</url>
+  <url type="vcs-browser">https://github.com/SortOmega/devices_and_printers</url>
+
+  <developer id="com.sortomega">
+    <name>SortOmega</name>
+  </developer>
+
+  <!-- <screenshots>
+    <screenshot type="default">
+      <caption>Vista principal de MiApp</caption>
+      <image>https://raw.githubusercontent.com/SortOmega/tu-repo/main/screenshots/main.png</image>
+    </screenshot>
+  </screenshots> -->
+
+  <releases>
+    <release version="0.1.0" date="2026-12-21">
+      <description>
+        <p>First alpha release.</p>
+      </description>
+    </release>
+  </releases>
+
+  <content_rating type="oars-1.1" />
+</component>
