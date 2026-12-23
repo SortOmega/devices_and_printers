@@ -44,3 +44,13 @@ install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/resources/${APPLICATION_ID}.desktop"
   DESTINATION "share/applications"
   COMPONENT Runtime
 )
+
+install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/resources/${APPLICATION_ID}.metainfo.xml"
+  DESTINATION "share/applications"
+  COMPONENT Runtime
+)
+
+install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/resources/${APPLICATION_ID}.svg"
+  DESTINATION "share/applications"
+  COMPONENT Runtime
+)
