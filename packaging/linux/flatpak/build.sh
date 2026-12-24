@@ -9,6 +9,7 @@ MANIFEST_DIR="$ROOT/packaging/linux/flatpak"
 APP_ID="com.sortomega.DevicesAndPrinters"
 BUNDLE_ARCHIVE="$MANIFEST_DIR/devices-and-printers-linux-bundle.tar.gz"
 WORK_DIR="$(mktemp -d)"
+FLATPAK_BUILD_LOG="$WORK_DIR/flatpak-builder.log"
 trap 'rm -rf "$WORK_DIR"' EXIT
 
 : "${GPG_FINGERPRINT:?GPG_FINGERPRINT must contain the signing key fingerprint}"
@@ -24,11 +25,27 @@ if [[ ! -x "$BUNDLE_DIR/DevicesAndPrinters" ]]; then
 fi
 
 tar -czf "$BUNDLE_ARCHIVE" -C "$BUNDLE_DIR" .
-AS_VALIDATE_NONET=1 flatpak-builder --user --force-clean --install-deps-from=flathub \
-  --gpg-sign="$GPG_FINGERPRINT" \
-  --gpg-homedir="$GNUPGHOME" \
-  --repo="$WORK_DIR/repo" \
-  "$WORK_DIR/build" "$MANIFEST_DIR/manifest.yml"
+if AS_VALIDATE_NONET=1 flatpak-builder --user --force-clean --install-deps-from=flathub \
+    --gpg-sign="$GPG_FINGERPRINT" \
+    --gpg-homedir="$GNUPGHOME" \
+    --repo="$WORK_DIR/repo" \
+    "$WORK_DIR/build" "$MANIFEST_DIR/manifest.yml" 2>&1 | tee "$FLATPAK_BUILD_LOG"; then
+  :
+else
+  BUILD_STATUS=$?
+  COMPOSE_ROOT="$(sed -n 's/^Processing directory: //p' "$FLATPAK_BUILD_LOG" | tail -n 1)"
+  if [[ -n "$COMPOSE_ROOT" && -d "$COMPOSE_ROOT" ]]; then
+    echo "Flatpak build failed; rerunning AppStream compose to print full diagnostics."
+    AS_VALIDATE_NONET=1 appstreamcli compose \
+      --print-report=full \
+      --hints-dir="$WORK_DIR/appstream-hints" \
+      --result-root="$WORK_DIR/appstream-result" \
+      "$COMPOSE_ROOT" || true
+  else
+    echo "Flatpak build failed, but its AppStream compose directory is no longer available." >&2
+  fi
+  exit "$BUILD_STATUS"
+fi
 
 gpg --batch --armor --export "$GPG_FINGERPRINT" \
   > "$WORK_DIR/signing-key.asc"
