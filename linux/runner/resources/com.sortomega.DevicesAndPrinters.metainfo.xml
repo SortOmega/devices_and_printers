@@ -37,12 +37,16 @@
     <name>SortOmega</name>
   </developer>
 
-  <!-- <screenshots>
+  <screenshots>
     <screenshot type="default">
-      <caption>Vista principal de MiApp</caption>
-      <image>https://raw.githubusercontent.com/SortOmega/tu-repo/main/screenshots/main.png</image>
+      <caption>Main view of Devices and Printers</caption>
+      <image>https://raw.githubusercontent.com/SortOmega/devices_and_printers/main/screenshots/screenshot1.png</image>
     </screenshot>
-  </screenshots> -->
+    <screenshot type="normal">
+      <caption>App settings</caption>
+      <image>https://raw.githubusercontent.com/SortOmega/devices_and_printers/main/screenshots/screenshot2.png</image>
+    </screenshot>
+  </screenshots>
 
   <releases>
     <release version="0.1.0" date="2026-12-21">
