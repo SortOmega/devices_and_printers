@@ -46,6 +46,7 @@ chmod +x "$TOOLS_DIR/linuxdeploy"
 
 mkdir -p "$OUTPUT_DIR"
 APPIMAGE_PATH="$OUTPUT_DIR/DevicesAndPrinters-$VERSION-x86_64.AppImage"
+export UPDATE_INFORMATION="gh-releases-zsync|SortOmega|devices_and_printers|latest|DevicesAndPrinters-*-x86_64.AppImage.zsync"
 LDAI_OUTPUT="$APPIMAGE_PATH" \
 PATH="$TOOLS_DIR:$PATH" \
 APPIMAGE_EXTRACT_AND_RUN=1 \
@@ -56,11 +57,3 @@ APPIMAGE_EXTRACT_AND_RUN=1 \
     --desktop-file "$APPDIR/usr/share/applications/$APP_ID.desktop" \
     --icon-file "$APPDIR/usr/share/icons/hicolor/512x512/apps/$APP_ID.png" \
     --output appimage
-
-GITHUB_SERVER_URL="${GITHUB_SERVER_URL:-https://github.com}"
-GITHUB_REPOSITORY="${GITHUB_REPOSITORY:-SortOmega/devices_and_printers}"
-APPIMAGE_DOWNLOAD_URL="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/v$VERSION/$(basename "$APPIMAGE_PATH")"
-zsyncmake -e \
-  -u "$APPIMAGE_DOWNLOAD_URL" \
-  -o "$APPIMAGE_PATH.zsync" \
-  "$APPIMAGE_PATH"

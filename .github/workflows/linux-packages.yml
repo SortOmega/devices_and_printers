@@ -48,8 +48,7 @@ jobs:
             librsvg2-common \
             libxkbcommon-x11-0 \
             ninja-build \
-            pkg-config \
-            zsync
+            pkg-config
 
       - name: Configure Flatpak Flathub remote
         run: |

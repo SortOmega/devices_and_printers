@@ -38,7 +38,9 @@ The `.asc` files are ASCII-armored, detached GPG signatures. They are not
 packages; verify one against its matching file with `gpg --verify` to confirm
 that it was signed by the expected key and has not changed. The AppImage
 `.zsync` file lets zsync reuse matching blocks from an older AppImage instead
-of downloading the entire file again.
+of downloading the entire file again. Its embedded update information points
+AppImageUpdate to the latest GitHub release for `SortOmega/devices_and_printers`.
+The generated AppImage keeps the conventional `.AppImage` extension.
 
 To verify a detached signature, import the published public key and run:
 
