@@ -20,10 +20,12 @@ jobs:
       GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
       GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
       GPG_FINGERPRINT: ${{ secrets.GPG_FINGERPRINT }}
-      GNUPGHOME: ${{ runner.temp }}/gnupg
     steps:
       - name: Check out source
         uses: actions/checkout@v4
+
+      - name: Configure GPG home
+        run: echo "GNUPGHOME=$RUNNER_TEMP/gnupg" >> "$GITHUB_ENV"
 
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
