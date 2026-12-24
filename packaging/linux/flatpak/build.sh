@@ -24,7 +24,7 @@ if [[ ! -x "$BUNDLE_DIR/DevicesAndPrinters" ]]; then
 fi
 
 tar -czf "$BUNDLE_ARCHIVE" -C "$BUNDLE_DIR" .
-flatpak-builder --user --force-clean --install-deps-from=flathub \
+AS_VALIDATE_NONET=1 flatpak-builder --user --force-clean --install-deps-from=flathub \
   --gpg-sign="$GPG_FINGERPRINT" \
   --gpg-homedir="$GNUPGHOME" \
   --repo="$WORK_DIR/repo" \

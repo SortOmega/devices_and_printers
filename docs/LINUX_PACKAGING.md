@@ -45,3 +45,10 @@ gpg --verify com.sortomega.DevicesAndPrinters-<version>-x86_64.flatpak.asc \
 The Flatpak manifest grants normal desktop display and network access. Flatpak
 sandboxing can limit this app's host-device discovery because it relies on
 system commands and host services; the AppImage runs outside that sandbox.
+
+The Flatpak package preserves the AppStream screenshot entries so software
+centers can display previews. AppStream requires screenshot images to use
+public HTTP/HTTPS URLs; keep the referenced images accessible at those URLs.
+The Flatpak build sets `AS_VALIDATE_NONET=1` for AppStream composition so a
+temporary network lookup failure does not block packaging or remove those
+preview URLs from the generated metadata.
