@@ -28,10 +28,17 @@ version without publishing a release.
 
 The downloaded artifact and GitHub Release use separate directories:
 
-- `AppImage/DevicesAndPrinters-<version>-x86_64.AppImage` and its `.asc`
-  detached signature.
+- `AppImage/DevicesAndPrinters-<version>-x86_64.AppImage`, its `.asc`
+  detached signature, and `DevicesAndPrinters-<version>-x86_64.AppImage.zsync`
+  update metadata.
 - `Flatpak/com.sortomega.DevicesAndPrinters-<version>-x86_64.flatpak` and its
   `.asc` detached signature. The Flatpak bundle is also GPG signed internally.
+
+The `.asc` files are ASCII-armored, detached GPG signatures. They are not
+packages; verify one against its matching file with `gpg --verify` to confirm
+that it was signed by the expected key and has not changed. The AppImage
+`.zsync` file lets zsync reuse matching blocks from an older AppImage instead
+of downloading the entire file again.
 
 To verify a detached signature, import the published public key and run:
 
