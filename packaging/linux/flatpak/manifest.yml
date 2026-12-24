@@ -1,0 +1,30 @@
+id: com.sortomega.DevicesAndPrinters
+default-branch: stable
+runtime: org.freedesktop.Platform
+runtime-version: '25.08'
+sdk: org.freedesktop.Sdk
+command: DevicesAndPrinters
+finish-args:
+  - --share=ipc
+  - --share=network
+  - --socket=fallback-x11
+  - --socket=wayland
+  - --device=dri
+modules:
+  - name: devices-and-printers
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 DevicesAndPrinters /app/bin/DevicesAndPrinters
+      - cp -a data lib /app/bin/
+      - install -Dm644 com.sortomega.DevicesAndPrinters.desktop /app/share/applications/com.sortomega.DevicesAndPrinters.desktop
+      - install -Dm644 com.sortomega.DevicesAndPrinters.svg /app/share/icons/hicolor/scalable/apps/com.sortomega.DevicesAndPrinters.svg
+      - install -Dm644 com.sortomega.DevicesAndPrinters.metainfo.xml /app/share/metainfo/com.sortomega.DevicesAndPrinters.metainfo.xml
+    sources:
+      - type: archive
+        path: devices-and-printers-linux-bundle.tar.gz
+      - type: file
+        path: ../../linux/runner/resources/com.sortomega.DevicesAndPrinters.desktop
+      - type: file
+        path: ../../linux/runner/resources/com.sortomega.DevicesAndPrinters.svg
+      - type: file
+        path: ../../linux/runner/resources/com.sortomega.DevicesAndPrinters.metainfo.xml
