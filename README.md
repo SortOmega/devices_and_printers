@@ -125,3 +125,6 @@ The application requires a Linux desktop environment and uses the native
 window-manager decorations provided by GTK and the desktop environment.
 The Linux runner registers a unique application ID so only one instance can
 remain active at a time.
+
+For automated, GPG-signed AppImage and Flatpak builds, see
+[Linux packaging](docs/LINUX_PACKAGING.md).
