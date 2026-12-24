@@ -23,8 +23,8 @@ modules:
       - type: archive
         path: devices-and-printers-linux-bundle.tar.gz
       - type: file
-        path: ../../linux/runner/resources/com.sortomega.DevicesAndPrinters.desktop
+        path: ../../../linux/runner/resources/com.sortomega.DevicesAndPrinters.desktop
       - type: file
-        path: ../../linux/runner/resources/com.sortomega.DevicesAndPrinters.svg
+        path: ../../../linux/runner/resources/com.sortomega.DevicesAndPrinters.svg
       - type: file
-        path: ../../linux/runner/resources/com.sortomega.DevicesAndPrinters.metainfo.xml
+        path: ../../../linux/runner/resources/com.sortomega.DevicesAndPrinters.metainfo.xml
