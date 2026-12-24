@@ -57,3 +57,12 @@ APPIMAGE_EXTRACT_AND_RUN=1 \
     --desktop-file "$APPDIR/usr/share/applications/$APP_ID.desktop" \
     --icon-file "$APPDIR/usr/share/icons/hicolor/512x512/apps/$APP_ID.png" \
     --output appimage
+
+GITHUB_SERVER_URL="${GITHUB_SERVER_URL:-https://github.com}"
+GITHUB_REPOSITORY="${GITHUB_REPOSITORY:-SortOmega/devices_and_printers}"
+APPIMAGE_FILENAME="$(basename "$APPIMAGE_PATH")"
+APPIMAGE_DOWNLOAD_URL="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/v$VERSION/$APPIMAGE_FILENAME"
+zsyncmake -e \
+  -u "$APPIMAGE_DOWNLOAD_URL" \
+  -o "$APPIMAGE_PATH.zsync" \
+  "$APPIMAGE_PATH"
