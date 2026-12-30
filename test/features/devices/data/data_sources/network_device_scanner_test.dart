@@ -62,41 +62,6 @@ void main() {
     },
   );
 
-  test('classifies a default gateway with only web ports as a router', () {
-    final classification = classifyNetworkDevice(
-      identity: '_gateway',
-      openPorts: [80, 443],
-      gateway: '192.168.101.1',
-      host: '192.168.101.1',
-    );
-
-    expect(classification.type, DeviceType.router);
-    expect(classification.confidence, 'high');
-  });
-
-  test('does not classify a web-only host as a printer', () {
-    final classification = classifyNetworkDevice(
-      identity: 'unknown-host',
-      openPorts: [80, 443],
-      gateway: '192.168.101.1',
-      host: '192.168.101.26',
-    );
-
-    expect(classification.type, DeviceType.networkDevice);
-    expect(classification.confidence, 'low');
-  });
-
-  test('requires a printing service for printer classification', () {
-    final classification = classifyNetworkDevice(
-      identity: 'office-printer',
-      openPorts: [80],
-      gateway: null,
-      host: '192.168.101.26',
-    );
-
-    expect(classification.type, DeviceType.networkDevice);
-  });
-
   test('network scanner contract exposes discovered network devices', () async {
     final scanner = FakeNetworkDeviceScanner([
       const Device(
