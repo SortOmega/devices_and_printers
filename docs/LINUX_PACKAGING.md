@@ -62,13 +62,26 @@ instead of exposing every USB device directly.
 
 The Flatpak build includes the CUPS `lpstat` client and matching `libcups`
 library from pinned CUPS 2.4.21 sources, plus the BlueZ 5.88 `bluetoothctl`
-client; it does not include their host daemons. `pactl` is already provided by
-the pinned `org.freedesktop.Platform//25.08` runtime. The build checks that all
-three requested commands are available. The app also invokes `lsusb`,
-`dbus-monitor`, `udevadm`, and `xrandr`; those commands are not added here. In
-particular, USB enumeration and device change monitoring may be incomplete in
-Flatpak until their tools are provided or those paths are migrated to suitable
-APIs. The AppImage runs outside the Flatpak sandbox.
+client; it does not include their host daemons. The build also includes
+`lsusb` (usbutils 020), `dbus-monitor` (D-Bus 1.16.6), and `xrandr` (1.5.4).
+`pactl` is already provided by the pinned `org.freedesktop.Platform//25.08`
+runtime. The build checks that the bundled commands are available. `udevadm`
+is not bundled; device-change monitoring may therefore be unavailable in
+Flatpak, while periodic device refresh continues to provide a fallback. The
+network scanner reads the Linux route table directly instead of requiring the
+runtime to provide `ip`. The AppImage runs outside the Flatpak sandbox.
+
+## Updating bundled modules
+
+The Flatpak modules pin upstream versions and SHA-256 hashes. Whenever an
+upstream module release is published, review it for inclusion with the next
+app release and keep security fixes current. Prefer an upstream LTS release
+when one is available; otherwise use a current, supported stable release that
+builds against the selected Flatpak SDK and runtime. Update the source URL,
+hash, and documented version together, then verify the module builds and its
+command works in the target runtime. Runtime-provided tools such as `pactl`
+are updated through the Flatpak runtime version rather than as bundled
+modules.
 
 The Flatpak package preserves the AppStream screenshot entries so software
 centers can display previews. AppStream requires screenshot images to use

@@ -41,11 +41,45 @@ modules:
         url: https://github.com/bluez/bluez/archive/refs/tags/5.88.tar.gz
         sha256: 667203f5dba91cf8b2094239dd9b415b487146cb00d4653179c11723dce52f19
         strip-components: 1
+  - name: usbutils
+    buildsystem: simple
+    build-commands:
+      - meson setup build --prefix=/app --buildtype=release
+      - ninja -C build lsusb
+      - install -Dm755 build/lsusb /app/bin/lsusb
+    sources:
+      - type: archive
+        url: https://www.kernel.org/pub/linux/utils/usb/usbutils/usbutils-020.tar.xz
+        sha256: 20287d68fcd9ebb50a05ba0645a4af7583bd8dfc7307215ba121e4bc6d057aa1
+  - name: dbus-monitor
+    buildsystem: simple
+    build-commands:
+      - meson setup build --prefix=/app --buildtype=release -Ddefault_library=static -Dmessage_bus=false -Dsystemd=disabled -Dselinux=disabled -Dx11_autolaunch=disabled -Dxml_docs=disabled -Ddoxygen_docs=disabled -Dducktype_docs=disabled -Dmodular_tests=disabled -Dinstalled_tests=false -Dtools=true
+      - ninja -C build tools/dbus-monitor
+      - install -Dm755 build/tools/dbus-monitor /app/bin/dbus-monitor
+    sources:
+      - type: archive
+        url: https://dbus.freedesktop.org/releases/dbus/dbus-1.16.6.tar.xz
+        sha256: b22886548ec21a2a8347b47f32f0b97ec911c4cac86c421dc1e9ac52ed4d354a
+        strip-components: 1
+  - name: xrandr
+    buildsystem: simple
+    build-commands:
+      - meson setup build --prefix=/app --buildtype=release
+      - ninja -C build xrandr
+      - install -Dm755 build/xrandr /app/bin/xrandr
+    sources:
+      - type: archive
+        url: https://xorg.freedesktop.org/archive/individual/app/xrandr-1.5.4.tar.xz
+        sha256: 2cafccb2aaf2491a4068676117a0d4f90ab307724b96fffc54cd1da953779400
   - name: devices-and-printers
     buildsystem: simple
     build-commands:
       - test -x /app/bin/lpstat
       - test -x /app/bin/bluetoothctl
+      - test -x /app/bin/lsusb
+      - test -x /app/bin/dbus-monitor
+      - test -x /app/bin/xrandr
       - command -v pactl >/dev/null
       - install -Dm755 DevicesAndPrinters /app/bin/DevicesAndPrinters
       - cp -a data lib /app/bin/

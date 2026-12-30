@@ -1,13 +1,12 @@
 import 'dart:async';
 import 'dart:io';
-
-import 'system_command_runner.dart';
+import 'dart:typed_data';
 
 abstract interface class NetworkScanBackend {
-  factory NetworkScanBackend.socket({SystemCommandRunner? commandRunner}) {
-    return _SocketNetworkScanBackend(
-      commandRunner ?? ProcessSystemCommandRunner(),
-    );
+  factory NetworkScanBackend.socket({
+    Future<String> Function()? readRouteTable,
+  }) {
+    return _SocketNetworkScanBackend(readRouteTable ?? _readLinuxRouteTable);
   }
 
   Future<List<String>> localIpv4Hosts();
@@ -29,16 +28,35 @@ class NetworkHostObservation {
 }
 
 class _SocketNetworkScanBackend implements NetworkScanBackend {
-  _SocketNetworkScanBackend(this._commandRunner);
+  _SocketNetworkScanBackend(this._readRouteTable);
 
-  final SystemCommandRunner _commandRunner;
+  final Future<String> Function() _readRouteTable;
 
   Future<String?> _defaultGateway() async {
-    final result = await _commandRunner.run('ip', ['route', 'show', 'default']);
-    if (result.exitCode != 0) return null;
-    final match = RegExp(r'\bvia\s+(\d{1,3}(?:\.\d{1,3}){3})\b')
-        .firstMatch(result.stdout);
-    return match?.group(1);
+    try {
+      final lines = (await _readRouteTable()).split('\n');
+      for (final line in lines.skip(1)) {
+        final fields = line.trim().split(RegExp(r'\s+'));
+        if (fields.length < 4 ||
+            fields[1] != '00000000' ||
+            !RegExp(r'^[0-9a-fA-F]{8}$').hasMatch(fields[2])) {
+          continue;
+        }
+        final flags = int.tryParse(fields[3], radix: 16);
+        final gateway = int.tryParse(fields[2], radix: 16);
+        if (flags == null ||
+            flags & 1 == 0 ||
+            gateway == null ||
+            gateway == 0) {
+          continue;
+        }
+        final gatewayBytes = ByteData(4)..setUint32(0, gateway, Endian.host);
+        return List.generate(4, gatewayBytes.getUint8).join('.');
+      }
+    } on FileSystemException {
+      return null;
+    }
+    return null;
   }
 
   @override
@@ -114,3 +132,5 @@ class _SocketNetworkScanBackend implements NetworkScanBackend {
     }
   }
 }
+
+Future<String> _readLinuxRouteTable() => File('/proc/net/route').readAsString();

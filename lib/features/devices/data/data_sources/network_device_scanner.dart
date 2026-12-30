@@ -1,6 +1,5 @@
 import 'network_device_classifier.dart';
 import 'socket_network_scan_backend.dart';
-import 'system_command_runner.dart';
 import '../../domain/models/device.dart';
 
 abstract interface class NetworkDeviceScanner {
@@ -11,10 +10,8 @@ class SocketNetworkDeviceScanner implements NetworkDeviceScanner {
   SocketNetworkDeviceScanner({
     this.ports = const [631, 9100, 515, 80, 443],
     this.timeout = const Duration(milliseconds: 350),
-    SystemCommandRunner? commandRunner,
     NetworkScanBackend? backend,
-  }) : _backend =
-           backend ?? NetworkScanBackend.socket(commandRunner: commandRunner);
+  }) : _backend = backend ?? NetworkScanBackend.socket();
 
   final List<int> ports;
   final Duration timeout;
