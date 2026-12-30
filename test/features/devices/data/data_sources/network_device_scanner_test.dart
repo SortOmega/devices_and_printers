@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:devices_and_printers/features/devices/data/data_sources/network_scan_backend.dart';
 import 'package:devices_and_printers/features/devices/data/data_sources/network_device_scanner.dart';
+import 'package:devices_and_printers/features/devices/data/data_sources/socket_network_scan_backend.dart';
 import 'package:devices_and_printers/features/devices/domain/models/device.dart';
 
 void main() {
