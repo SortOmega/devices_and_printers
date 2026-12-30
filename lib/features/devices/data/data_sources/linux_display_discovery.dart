@@ -2,6 +2,7 @@ import 'dart:io';
 
 import '../../domain/models/device.dart';
 import 'linux_display_edid_parser.dart';
+import 'linux_display_mode_parser.dart';
 
 class LinuxDisplayDiscovery {
   LinuxDisplayDiscovery({Directory? drmDirectory})
@@ -9,6 +10,7 @@ class LinuxDisplayDiscovery {
 
   final Directory _drmDirectory;
   final _edidParser = const LinuxDisplayEdidParser();
+  final _modeParser = const LinuxDisplayModeParser();
 
   Future<List<Device>> discover({
     required String xrandrOutput,
@@ -32,7 +34,7 @@ class LinuxDisplayDiscovery {
           .map((mode) => mode.trim())
           .where((mode) => mode.isNotEmpty)
           .toList();
-      final xrandrInfo = _xrandrInfo(xrandrOutput, connectorName);
+      final xrandrInfo = _modeParser.parse(xrandrOutput, connectorName);
       final edidInfo = _edidParser.parse(edid);
       final model = edidInfo.modelName;
       final displayType = _displayType(model);
@@ -135,41 +137,6 @@ class LinuxDisplayDiscovery {
       return DeviceType.television;
     }
     return DeviceType.monitor;
-  }
-
-  _XrandrInfo _xrandrInfo(String output, String connectorName) {
-    final lines = output.split('\n');
-    final connectorLine = lines.indexWhere(
-      (line) =>
-          line.startsWith('$connectorName connected') ||
-          line.startsWith('$connectorName connected '),
-    );
-    if (connectorLine < 0) return const _XrandrInfo();
-
-    final header = lines[connectorLine];
-    final resolution = RegExp(r'\b(\d{3,5}x\d{3,5})[+-]\d+[+-]\d+')
-        .firstMatch(header)
-        ?.group(1);
-    final physicalSizeMatch = RegExp(r'(\d+mm)\s+x\s+(\d+mm)')
-        .firstMatch(header);
-    final physicalSize = physicalSizeMatch == null
-        ? null
-        : '${physicalSizeMatch.group(1)} x ${physicalSizeMatch.group(2)}';
-    String? refreshRate;
-    if (resolution != null) {
-      for (var index = connectorLine + 1; index < lines.length; index++) {
-        final line = lines[index];
-        if (line.trim().isEmpty || !line.startsWith(' ')) break;
-        if (!line.trimLeft().startsWith(resolution)) continue;
-        refreshRate = RegExp(r'(\d+(?:\.\d+)?)\*').firstMatch(line)?.group(1);
-        break;
-      }
-    }
-    return _XrandrInfo(
-      resolution: resolution,
-      refreshRate: refreshRate == null ? null : '$refreshRate Hz',
-      physicalSize: physicalSize,
-    );
   }
 
   List<DeviceComponent> _availableHdmiAudioComponents(String output) {
@@ -277,12 +244,4 @@ class _DetectedDisplay {
 
   final Device device;
   final String connectorName;
-}
-
-class _XrandrInfo {
-  const _XrandrInfo({this.resolution, this.refreshRate, this.physicalSize});
-
-  final String? resolution;
-  final String? refreshRate;
-  final String? physicalSize;
 }
