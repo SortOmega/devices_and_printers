@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../../../../core/network/network_scan_settings.dart';
+import '../../data/data_sources/linux_device_change_monitor.dart';
 import '../../data/data_sources/network_device_scanner.dart';
 import '../../domain/models/device.dart';
 import '../../domain/repositories/device_repository.dart';
@@ -14,9 +15,14 @@ class DeviceListViewModel extends ChangeNotifier {
     this._repository, [
     this._networkScanner,
     this._networkSettings,
-    this._localRefreshInterval,
+    this._localFallbackInterval,
     List<Device> initialDevices = const [],
-  ]) : devices = initialDevices {
+    LocalDeviceChangeMonitor? localChangeMonitor,
+  ]) : _devices = List.of(initialDevices),
+       _localChangeMonitor = localChangeMonitor {
+    for (final device in _devices) {
+      _deviceNotifiers[device.id] = ValueNotifier(device);
+    }
     _networkSettings?.addListener(_networkSettingsChanged);
     _networkSettingsChanged();
   }
@@ -24,18 +30,53 @@ class DeviceListViewModel extends ChangeNotifier {
   final DeviceRepository _repository;
   final NetworkDeviceScanner? _networkScanner;
   final NetworkScanSettings? _networkSettings;
-  final Duration? _localRefreshInterval;
-  DeviceListStatus status = DeviceListStatus.initial;
-  List<Device> devices;
+  final Duration? _localFallbackInterval;
+  final LocalDeviceChangeMonitor? _localChangeMonitor;
+  final ValueNotifier<DeviceListStatus> _statusNotifier = ValueNotifier(
+    DeviceListStatus.initial,
+  );
+  final ValueNotifier<int> _deviceLayoutRevision = ValueNotifier(0);
+  final Map<String, ValueNotifier<Device>> _deviceNotifiers = {};
+  List<Device> _devices;
+  DeviceListStatus _status = DeviceListStatus.initial;
+  String _sortOption = 'name';
+  String _groupOption = 'default';
   String? errorMessage;
   String? networkErrorMessage;
   bool isScanningNetwork = false;
   Timer? _automaticScanTimer;
-  Timer? _localRefreshTimer;
+  Timer? _localFallbackTimer;
+  Timer? _localEventDebounceTimer;
   bool _isRefreshingLocalDevices = false;
+  bool _hasPendingLocalRefresh = false;
   int _networkScanGeneration = 0;
+  StreamSubscription<void>? _localChangeSubscription;
 
   bool get canScanNetwork => _networkScanner != null;
+  List<Device> get devices => _devices;
+  DeviceListStatus get status => _status;
+  ValueListenable<DeviceListStatus> get statusListenable => _statusNotifier;
+  ValueListenable<int> get deviceLayoutRevision => _deviceLayoutRevision;
+
+  ValueListenable<Device> deviceListenable(String deviceId) {
+    return _deviceNotifiers[deviceId]!;
+  }
+
+  set status(DeviceListStatus value) {
+    if (_status == value) return;
+    _status = value;
+    _statusNotifier.value = value;
+  }
+
+  void setListLayout({
+    required String sortOption,
+    required String groupOption,
+  }) {
+    if (_sortOption == sortOption && _groupOption == groupOption) return;
+    _sortOption = sortOption;
+    _groupOption = groupOption;
+    _deviceLayoutRevision.value++;
+  }
 
   Future<void> loadDevices() async {
     cancelNetworkScan();
@@ -46,7 +87,7 @@ class DeviceListViewModel extends ChangeNotifier {
     networkErrorMessage = null;
     notifyListeners();
     try {
-      devices = await _repository.getDevices();
+      _replaceDevices(await _repository.getDevices());
       status = DeviceListStatus.loaded;
     } catch (error) {
       status = DeviceListStatus.error;
@@ -63,9 +104,20 @@ class DeviceListViewModel extends ChangeNotifier {
   }
 
   void _startLocalMonitoring() {
-    final interval = _localRefreshInterval;
-    if (interval == null || _localRefreshTimer != null) return;
-    _localRefreshTimer = Timer.periodic(
+    final monitor = _localChangeMonitor;
+    if (monitor != null && _localChangeSubscription == null) {
+      _localChangeSubscription = monitor.changes.listen(
+        (_) => _scheduleLocalRefresh(),
+        onError: (Object error, StackTrace stackTrace) {
+          errorMessage = error.toString();
+          notifyListeners();
+        },
+      );
+      monitor.start();
+    }
+    final interval = _localFallbackInterval;
+    if (interval == null || _localFallbackTimer != null) return;
+    _localFallbackTimer = Timer.periodic(
       interval,
       (_) => unawaited(_refreshLocalDevices()),
     );
@@ -75,6 +127,7 @@ class DeviceListViewModel extends ChangeNotifier {
     if (_isRefreshingLocalDevices ||
         status != DeviceListStatus.loaded ||
         isScanningNetwork) {
+      _hasPendingLocalRefresh = true;
       return;
     }
     _isRefreshingLocalDevices = true;
@@ -85,55 +138,95 @@ class DeviceListViewModel extends ChangeNotifier {
           .where((device) => device.connection == DeviceConnection.network)
           .toList();
       final updatedDevices = [...refreshedDevices, ...networkDevices];
-      if (_deviceListFingerprint(updatedDevices) !=
-          _deviceListFingerprint(devices)) {
-        devices = updatedDevices;
-        notifyListeners();
-      }
+      _replaceDevices(updatedDevices);
     } catch (error) {
       errorMessage = error.toString();
       notifyListeners();
     } finally {
       _isRefreshingLocalDevices = false;
+      _runPendingLocalRefresh();
     }
   }
 
-  String _deviceListFingerprint(List<Device> values) {
-    return values.map(_deviceFingerprint).join('|');
+  void _scheduleLocalRefresh() {
+    _localEventDebounceTimer?.cancel();
+    _localEventDebounceTimer = Timer(const Duration(milliseconds: 200), () {
+      _localEventDebounceTimer = null;
+      unawaited(_refreshLocalDevices());
+    });
   }
 
-  String _deviceFingerprint(Device device) {
-    final components = device.components
-        .map((component) {
-          return [
-            component.id,
-            component.name,
-            component.type.name,
-            component.connection.name,
-            component.status.name,
-            component.details,
-            component.vendor,
-            component.connectionPort,
-            ...component.additionalDetails.entries.map(
-              (entry) => '${entry.key}=${entry.value}',
-            ),
-          ].join('\u0000');
-        })
-        .join('\u0001');
-    return [
-      device.id,
-      device.name,
-      device.type.name,
-      device.connection.name,
-      device.status.name,
-      device.details,
-      device.vendor,
-      device.connectionPort,
-      components,
-      ...device.additionalDetails.entries.map(
-        (entry) => '${entry.key}=${entry.value}',
-      ),
-    ].join('\u0000');
+  void _replaceDevices(List<Device> updatedDevices) {
+    final layoutChanged = !_hasSameLayout(_devices, updatedDevices);
+    final updatedIds = <String>{};
+    for (final device in updatedDevices) {
+      updatedIds.add(device.id);
+      final notifier = _deviceNotifiers[device.id];
+      if (notifier == null) {
+        _deviceNotifiers[device.id] = ValueNotifier(device);
+      } else if (notifier.value != device) {
+        notifier.value = device;
+      }
+    }
+    final removedIds = _deviceNotifiers.keys
+        .where((deviceId) => !updatedIds.contains(deviceId))
+        .toList();
+    for (final deviceId in removedIds) {
+      _deviceNotifiers.remove(deviceId)?.dispose();
+    }
+    _devices = List.of(updatedDevices);
+    if (layoutChanged) {
+      _deviceLayoutRevision.value++;
+    }
+  }
+
+  bool _hasSameLayout(List<Device> previous, List<Device> updated) {
+    if (previous.length != updated.length) return false;
+    final previousById = {for (final device in previous) device.id: device};
+    if (previousById.length != previous.length) return false;
+    for (final device in updated) {
+      final previousDevice = previousById[device.id];
+      if (previousDevice == null ||
+          _layoutKey(previousDevice) != _layoutKey(device)) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  ({String group, String sort, bool isUnknown}) _layoutKey(Device device) {
+    final group = switch (_groupOption) {
+      'status' => device.status.name,
+      'connection' => device.connection.name,
+      'type' => device.type.name,
+      _ =>
+        device.type == DeviceType.unknown
+            ? 'unknown'
+            : device.isPrinter || device.type == DeviceType.plotter
+            ? 'printers'
+            : 'devices',
+    };
+    final sort = switch (_sortOption) {
+      'status' => device.status.name,
+      'connection' => device.connection.name,
+      _ => device.name.toLowerCase(),
+    };
+    return (
+      group: group,
+      sort: sort,
+      isUnknown: device.type == DeviceType.unknown,
+    );
+  }
+
+  void _runPendingLocalRefresh() {
+    if (!_hasPendingLocalRefresh ||
+        _isRefreshingLocalDevices ||
+        isScanningNetwork ||
+        status != DeviceListStatus.loaded) {
+      return;
+    }
+    _hasPendingLocalRefresh = false;
+    _scheduleLocalRefresh();
   }
 
   Future<void> refreshNetwork() async {
@@ -150,7 +243,7 @@ class DeviceListViewModel extends ChangeNotifier {
       final nonNetworkDevices = devices
           .where((device) => device.connection != DeviceConnection.network)
           .toList();
-      devices = [...nonNetworkDevices, ...networkDevices];
+      _replaceDevices([...nonNetworkDevices, ...networkDevices]);
     } catch (error) {
       if (scanGeneration != _networkScanGeneration) {
         return;
@@ -160,6 +253,7 @@ class DeviceListViewModel extends ChangeNotifier {
       if (scanGeneration == _networkScanGeneration) {
         isScanningNetwork = false;
         notifyListeners();
+        _runPendingLocalRefresh();
       }
     }
   }
@@ -169,11 +263,11 @@ class DeviceListViewModel extends ChangeNotifier {
     _networkScanGeneration++;
     isScanningNetwork = false;
     notifyListeners();
+    _runPendingLocalRefresh();
   }
 
   void _networkSettingsChanged() {
     _automaticScanTimer?.cancel();
-    _localRefreshTimer?.cancel();
     _automaticScanTimer = null;
     if (_networkSettings?.automaticScan == true) {
       _automaticScanTimer = Timer.periodic(
@@ -192,8 +286,19 @@ class DeviceListViewModel extends ChangeNotifier {
   @override
   void dispose() {
     _automaticScanTimer?.cancel();
-    _localRefreshTimer?.cancel();
+    _localFallbackTimer?.cancel();
+    _localEventDebounceTimer?.cancel();
+    unawaited(_localChangeSubscription?.cancel());
+    if (_localChangeMonitor != null) {
+      unawaited(_localChangeMonitor.dispose());
+    }
     _networkSettings?.removeListener(_networkSettingsChanged);
+    _statusNotifier.dispose();
+    _deviceLayoutRevision.dispose();
+    for (final notifier in _deviceNotifiers.values) {
+      notifier.dispose();
+    }
+    _deviceNotifiers.clear();
     super.dispose();
   }
 

@@ -277,7 +277,10 @@ void main() {
     final initialDecoration = container.decoration! as BoxDecoration;
     expect(initialDecoration.border!.top.color, Colors.transparent);
 
-    await tester.drag(find.byType(ListView).first, const Offset(0, -300));
+    await tester.drag(
+      find.byType(CustomScrollView).first,
+      const Offset(0, -300),
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.text('Office Monitor'));
     await tester.pumpAndSettle();
@@ -382,11 +385,17 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.drag(find.byType(ListView).first, const Offset(0, -300));
+    await tester.drag(
+      find.byType(CustomScrollView).first,
+      const Offset(0, -300),
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.text('Office Monitor'));
     await tester.pumpAndSettle();
-    await tester.drag(find.byType(ListView).first, const Offset(0, -300));
+    await tester.drag(
+      find.byType(CustomScrollView).first,
+      const Offset(0, -300),
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.text('Office Keyboard'));
     await tester.pumpAndSettle();

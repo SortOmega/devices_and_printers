@@ -35,9 +35,50 @@ class DeviceListScreen extends StatefulWidget {
 
 class _DeviceListScreenState extends State<DeviceListScreen> {
   final Set<String> _selectedDeviceIds = <String>{};
+  late Listenable _devicePageListenable;
   String _activePage = 'devices';
   String _sortOption = 'name';
   String _groupOption = 'default';
+
+  @override
+  void initState() {
+    super.initState();
+    _configureDevicePageListenable();
+    _updateViewModelLayout();
+  }
+
+  @override
+  void didUpdateWidget(covariant DeviceListScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.viewModel != widget.viewModel) {
+      _configureDevicePageListenable();
+      _updateViewModelLayout();
+    }
+  }
+
+  void _configureDevicePageListenable() {
+    _devicePageListenable = Listenable.merge([
+      widget.viewModel.statusListenable,
+      widget.viewModel.deviceLayoutRevision,
+    ]);
+  }
+
+  void _updateViewModelLayout() {
+    widget.viewModel.setListLayout(
+      sortOption: _sortOption,
+      groupOption: _groupOption,
+    );
+  }
+
+  void _changeSortOption(String value) {
+    setState(() => _sortOption = value);
+    _updateViewModelLayout();
+  }
+
+  void _changeGroupOption(String value) {
+    setState(() => _groupOption = value);
+    _updateViewModelLayout();
+  }
 
   void _toggleSelection(String deviceId) {
     setState(() {
@@ -138,44 +179,50 @@ class _DeviceListScreenState extends State<DeviceListScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: widget.viewModel,
-      builder: (context, _) => Scaffold(
-        body: Column(
-          children: [
-            PrimaryNavigation(
-              activePage: _activePage,
-              onPageChanged: (page) => setState(() => _activePage = page),
-            ),
-            if (_activePage == 'devices')
-              DevicesToolbar(
+    return Scaffold(
+      body: Column(
+        children: [
+          PrimaryNavigation(
+            activePage: _activePage,
+            onPageChanged: (page) => setState(() => _activePage = page),
+          ),
+          if (_activePage == 'devices')
+            AnimatedBuilder(
+              animation: widget.viewModel,
+              builder: (context, _) => DevicesToolbar(
                 sortOption: _sortOption,
                 groupOption: _groupOption,
-                onSortChanged: (value) => setState(() => _sortOption = value),
-                onGroupChanged: (value) => setState(() => _groupOption = value),
+                onSortChanged: _changeSortOption,
+                onGroupChanged: _changeGroupOption,
                 onAddDevice: () => _showAddDialog(context, 'device'),
                 onAddPrinter: () => _showAddDialog(context, 'printer'),
                 onRefresh: widget.viewModel.loadDevices,
                 onRefreshNetwork: widget.viewModel.refreshNetwork,
                 isScanningNetwork: widget.viewModel.isScanningNetwork,
               ),
-            Expanded(child: _buildPage(context)),
-          ],
-        ),
-        bottomNavigationBar: _activePage == 'devices'
-            ? AsyncOperationFooter(
+            ),
+          Expanded(child: _buildPage(context)),
+        ],
+      ),
+      bottomNavigationBar: _activePage == 'devices'
+          ? AnimatedBuilder(
+              animation: widget.viewModel,
+              builder: (context, _) => AsyncOperationFooter(
                 isRunning: widget.viewModel.isScanningNetwork,
                 onCancel: widget.viewModel.cancelNetworkScan,
                 errorMessage: widget.viewModel.networkErrorMessage,
-              )
-            : null,
-      ),
+              ),
+            )
+          : null,
     );
   }
 
   Widget _buildPage(BuildContext context) {
     return switch (_activePage) {
-      'devices' => _buildDevicesPage(context),
+      'devices' => AnimatedBuilder(
+        animation: _devicePageListenable,
+        builder: (context, _) => _buildDevicesPage(context),
+      ),
       'settings' => SettingsScreen(
         localeProvider: widget.localeProvider,
         themeProvider: widget.themeProvider,
@@ -218,21 +265,27 @@ class _DeviceListScreenState extends State<DeviceListScreen> {
 
     final deviceList = RefreshIndicator(
       onRefresh: widget.viewModel.loadDevices,
-      child: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          Text(
-            AppLocalizations.of(context)
-                .knownDevices(widget.viewModel.devices.length),
-            style: Theme.of(context).textTheme.titleMedium,
+      child: CustomScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        slivers: [
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+            sliver: SliverToBoxAdapter(
+              child: Text(
+                AppLocalizations.of(context)
+                    .knownDevices(widget.viewModel.devices.length),
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+            ),
           ),
-          const SizedBox(height: 12),
+          const SliverToBoxAdapter(child: SizedBox(height: 12)),
           for (final entry in _deviceGroups())
             DeviceGroup(
               title: entry.key,
               devices: entry.value,
               selectedDeviceIds: _selectedDeviceIds,
               onDeviceSelected: _toggleSelection,
+              deviceListenable: widget.viewModel.deviceListenable,
             ),
         ],
       ),
@@ -243,24 +296,28 @@ class _DeviceListScreenState extends State<DeviceListScreen> {
       builder: (context, constraints) {
         final isCompact = constraints.maxWidth < 600;
         if (isCompact) {
-          return DeviceDetailsPanel(
-            device: selectedDevice,
-            onClose: () => setState(_selectedDeviceIds.clear),
-          );
+          return _buildSelectedDevicePanel(selectedDevice);
         }
         return Row(
           children: [
             Expanded(child: deviceList),
             SizedBox(
               width: 360,
-              child: DeviceDetailsPanel(
-                device: selectedDevice,
-                onClose: () => setState(_selectedDeviceIds.clear),
-              ),
+              child: _buildSelectedDevicePanel(selectedDevice),
             ),
           ],
         );
       },
+    );
+  }
+
+  Widget _buildSelectedDevicePanel(Device device) {
+    return ValueListenableBuilder<Device>(
+      valueListenable: widget.viewModel.deviceListenable(device.id),
+      builder: (context, updatedDevice, _) => DeviceDetailsPanel(
+        device: updatedDevice,
+        onClose: () => setState(_selectedDeviceIds.clear),
+      ),
     );
   }
 

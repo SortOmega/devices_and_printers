@@ -55,6 +55,34 @@ class DeviceComponent {
   final String? vendor;
   final String? connectionPort;
   final Map<String, String> additionalDetails;
+
+  @override
+  bool operator ==(Object other) {
+    return identical(this, other) ||
+        other is DeviceComponent &&
+            id == other.id &&
+            name == other.name &&
+            type == other.type &&
+            connection == other.connection &&
+            status == other.status &&
+            details == other.details &&
+            vendor == other.vendor &&
+            connectionPort == other.connectionPort &&
+            _mapsEqual(additionalDetails, other.additionalDetails);
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    name,
+    type,
+    connection,
+    status,
+    details,
+    vendor,
+    connectionPort,
+    _mapHashCode(additionalDetails),
+  );
 }
 
 class Device {
@@ -120,4 +148,58 @@ class Device {
       additionalDetails: additionalDetails,
     );
   }
+
+  @override
+  bool operator ==(Object other) {
+    return identical(this, other) ||
+        other is Device &&
+            id == other.id &&
+            name == other.name &&
+            type == other.type &&
+            connection == other.connection &&
+            status == other.status &&
+            details == other.details &&
+            vendor == other.vendor &&
+            connectionPort == other.connectionPort &&
+            _mapsEqual(additionalDetails, other.additionalDetails) &&
+            _listsEqual(components, other.components);
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    name,
+    type,
+    connection,
+    status,
+    details,
+    vendor,
+    connectionPort,
+    _mapHashCode(additionalDetails),
+    Object.hashAll(components),
+  );
+}
+
+bool _mapsEqual(Map<String, String> first, Map<String, String> second) {
+  if (identical(first, second)) return true;
+  if (first.length != second.length) return false;
+  for (final entry in first.entries) {
+    if (second[entry.key] != entry.value) return false;
+  }
+  return true;
+}
+
+int _mapHashCode(Map<String, String> values) {
+  return Object.hashAllUnordered(
+    values.entries.map((entry) => Object.hash(entry.key, entry.value)),
+  );
+}
+
+bool _listsEqual<T>(List<T> first, List<T> second) {
+  if (identical(first, second)) return true;
+  if (first.length != second.length) return false;
+  for (var index = 0; index < first.length; index++) {
+    if (first[index] != second[index]) return false;
+  }
+  return true;
 }

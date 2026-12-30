@@ -10,12 +10,14 @@ class DeviceCard extends StatefulWidget {
     required this.device,
     required this.isSelected,
     required this.onSelected,
+    this.width = 156,
     super.key,
   });
 
   final Device device;
   final bool isSelected;
   final ValueChanged<String> onSelected;
+  final double width;
 
   @override
   State<DeviceCard> createState() => _DeviceCardState();
@@ -45,7 +47,7 @@ class _DeviceCardState extends State<DeviceCard> {
         child: AnimatedContainer(
           key: ValueKey(widget.device.id),
           duration: const Duration(milliseconds: 150),
-          width: 156,
+          width: widget.width,
           height: 160,
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(

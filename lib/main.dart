@@ -14,6 +14,7 @@ import 'core/theme/theme_storage.dart';
 import 'features/devices/data/repositories/system_device_repository.dart';
 import 'features/devices/data/data_sources/network_device_scanner.dart';
 import 'features/devices/data/data_sources/device_cache.dart';
+import 'features/devices/data/data_sources/linux_device_change_monitor.dart';
 import 'features/devices/data/data_sources/linux_display_discovery.dart';
 import 'features/devices/domain/models/device.dart';
 import 'features/devices/domain/repositories/device_repository.dart';
@@ -82,8 +83,9 @@ class _MyAppState extends State<MyApp> {
       widget.repository,
       SocketNetworkDeviceScanner(),
       widget.networkSettings,
-      const Duration(seconds: 1),
+      const Duration(seconds: 30),
       widget.initialDevices,
+      LinuxDeviceChangeMonitor(),
     );
     WidgetsBinding.instance.addPostFrameCallback((_) {
       unawaited(_viewModel.loadDevices());
