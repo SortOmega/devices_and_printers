@@ -64,52 +64,6 @@ class BluetoothDeviceParser {
         .toList();
   }
 
-  List<Device> mergeEquivalentDevices(List<Device> devices) {
-    final merged = <Device>[];
-    final consumedIds = <int>{};
-
-    for (
-      var bluetoothIndex = 0;
-      bluetoothIndex < devices.length;
-      bluetoothIndex++
-    ) {
-      final bluetoothDevice = devices[bluetoothIndex];
-      if (bluetoothDevice.connection != DeviceConnection.bluetooth ||
-          consumedIds.contains(bluetoothIndex)) {
-        continue;
-      }
-
-      var candidateIndex = -1;
-      for (var index = 0; index < devices.length; index++) {
-        if (index == bluetoothIndex ||
-            consumedIds.contains(index) ||
-            devices[index].connection == DeviceConnection.bluetooth ||
-            devices[index].connection == DeviceConnection.network) {
-          continue;
-        }
-        if (_namesMayMatch(bluetoothDevice.name, devices[index].name)) {
-          candidateIndex = index;
-          break;
-        }
-      }
-      if (candidateIndex < 0) continue;
-
-      consumedIds
-        ..add(bluetoothIndex)
-        ..add(candidateIndex);
-      merged.add(
-        _mergeBluetoothWithCandidate(bluetoothDevice, devices[candidateIndex]),
-      );
-    }
-
-    for (var index = 0; index < devices.length; index++) {
-      if (!consumedIds.contains(index)) {
-        merged.add(devices[index]);
-      }
-    }
-    return merged;
-  }
-
   String? _bluetoothInfoField(String info, String field) {
     final match = RegExp(
       '^\\s*$field:\\s*(.+)\$',
@@ -171,83 +125,6 @@ class BluetoothDeviceParser {
       return DeviceType.phone;
     }
     return null;
-  }
-
-  bool _namesMayMatch(String firstName, String secondName) {
-    final first = _normalizedDeviceName(firstName);
-    final second = _normalizedDeviceName(secondName);
-    if (first.isEmpty || second.isEmpty) return false;
-    if (first == second) return true;
-    return first.length >= 6 &&
-        second.length >= 6 &&
-        (first.contains(second) || second.contains(first));
-  }
-
-  String _normalizedDeviceName(String name) {
-    var normalized = name
-        .toLowerCase()
-        .replaceAll(RegExp(r'[^a-z0-9]+'), ' ')
-        .trim();
-    const removableTokens = [
-      'corp',
-      'corporation',
-      'bluetooth',
-      'wireless',
-      'controller',
-      'headphones',
-      'headset',
-      'microphone',
-      'speaker',
-      'parlante',
-      'audio',
-      'built',
-      'in',
-      'output',
-      'input',
-    ];
-    final tokens = normalized
-        .split(' ')
-        .where((token) => token.isNotEmpty && !removableTokens.contains(token));
-    return tokens.join(' ').replaceAll(RegExp(r'\s+'), ' ').trim();
-  }
-
-  Device _mergeBluetoothWithCandidate(
-    Device bluetoothDevice,
-    Device candidate,
-  ) {
-    final candidateComponents = candidate.components.isNotEmpty
-        ? candidate.components
-        : [candidate.toComponent()];
-    final bluetoothComponent = bluetoothDevice.toComponent();
-    final components = [
-      ...candidateComponents,
-      if (!candidateComponents.any(
-        (component) => component.id == bluetoothComponent.id,
-      ))
-        bluetoothComponent,
-    ];
-    final resolvedType =
-        candidate.type != DeviceType.unknown &&
-            candidate.type != DeviceType.bluetooth
-        ? candidate.type
-        : bluetoothDevice.type;
-    final details = candidate.additionalDetails;
-    return Device(
-      id: candidate.id,
-      name: candidate.name,
-      type: resolvedType,
-      connection: candidate.connection,
-      status:
-          candidate.status == DeviceStatus.active ||
-              bluetoothDevice.status == DeviceStatus.active
-          ? DeviceStatus.active
-          : candidate.status,
-      details: candidate.details,
-      vendor: candidate.vendor,
-      connectionPort: candidate.connectionPort,
-      additionalDetails: {...details, ...bluetoothDevice.additionalDetails},
-      components: components,
-    );
   }
 
   bool _containsAny(String value, List<String> candidates) {

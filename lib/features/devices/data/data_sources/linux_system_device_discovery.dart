@@ -1,6 +1,6 @@
 import '../../domain/models/device.dart';
 import 'bluetooth_device_discovery.dart';
-import 'bluetooth_device_parser.dart';
+import 'bluetooth_device_reconciler.dart';
 import 'cups_printer_discovery.dart';
 import 'linux_audio_device_discovery.dart';
 import 'linux_display_discovery.dart';
@@ -32,7 +32,7 @@ class LinuxSystemDeviceDiscovery {
   late final _cupsPrinterDiscovery = CupsPrinterDiscovery(_commandRunner);
   late final _bluetoothDiscovery = BluetoothDeviceDiscovery(_commandRunner);
   late final _audioDeviceDiscovery = LinuxAudioDeviceDiscovery(_commandRunner);
-  final _bluetoothParser = const BluetoothDeviceParser();
+  final _bluetoothReconciler = const BluetoothDeviceReconciler();
 
   Future<List<Device>> discover() async {
     final bluetoothDevicesFuture = _bluetoothDiscovery.discover();
@@ -45,7 +45,7 @@ class LinuxSystemDeviceDiscovery {
       bluetoothDevices,
       audioResult,
     );
-    return _bluetoothParser.mergeEquivalentDevices(discoveredDevices);
+    return _bluetoothReconciler.mergeEquivalentDevices(discoveredDevices);
   }
 
   Future<_SystemCommandResults> _readSystemCommandResults() async {

@@ -37,43 +37,4 @@ void main() {
       expect(devices.last.status, DeviceStatus.disconnected);
     },
   );
-
-  test(
-    'merges a matching local transport but keeps network entries separate',
-    () {
-      const bluetoothKeyboard = Device(
-        id: 'bluetooth:AA:BB:CC:DD:EE:01',
-        name: 'Office Keyboard',
-        type: DeviceType.keyboard,
-        connection: DeviceConnection.bluetooth,
-        status: DeviceStatus.disconnected,
-      );
-      const usbKeyboard = Device(
-        id: 'usb:keyboard',
-        name: 'Office Keyboard',
-        type: DeviceType.keyboard,
-        connection: DeviceConnection.usb,
-        status: DeviceStatus.active,
-      );
-      const networkKeyboard = Device(
-        id: 'network:keyboard',
-        name: 'Office Keyboard',
-        type: DeviceType.networkDevice,
-        connection: DeviceConnection.network,
-        status: DeviceStatus.active,
-      );
-
-      final devices = parser.mergeEquivalentDevices([
-        bluetoothKeyboard,
-        usbKeyboard,
-        networkKeyboard,
-      ]);
-
-      expect(devices, hasLength(2));
-      expect(devices.first.id, usbKeyboard.id);
-      expect(devices.first.hasBluetoothConnection, isTrue);
-      expect(devices.first.components, hasLength(2));
-      expect(devices.last.id, networkKeyboard.id);
-    },
-  );
 }
