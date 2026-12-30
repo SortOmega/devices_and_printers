@@ -40,6 +40,18 @@ void main() {
     expect(classification.confidence, NetworkDeviceConfidence.high);
   });
 
+  test('prioritizes printing services over router identity', () {
+    final classification = classifyNetworkDevice(
+      identity: 'office-router-printer',
+      openPorts: [631],
+      gateway: '192.168.101.26',
+      host: '192.168.101.26',
+    );
+
+    expect(classification.type, DeviceType.printer);
+    expect(classification.confidence, NetworkDeviceConfidence.high);
+  });
+
   test('classifies a strong router hostname signal with medium confidence', () {
     final classification = classifyNetworkDevice(
       identity: 'living-room-router',

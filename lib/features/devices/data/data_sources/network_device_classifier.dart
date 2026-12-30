@@ -22,22 +22,34 @@ NetworkDeviceClassification classifyNetworkDevice({
   final hasPrintingService = openPorts.any(
     (port) => port == 631 || port == 9100 || port == 515,
   );
-  final looksLikeRouter =
-      host == gateway || _containsRouterSignal(normalizedIdentity);
-  final type = hasPrintingService
-      ? (normalizedIdentity.contains('plot') ||
-                normalizedIdentity.contains('ejet')
-            ? DeviceType.plotter
-            : DeviceType.printer)
-      : looksLikeRouter
-      ? DeviceType.router
-      : DeviceType.networkDevice;
-  final confidence = hasPrintingService || host == gateway
-      ? NetworkDeviceConfidence.high
-      : looksLikeRouter
-      ? NetworkDeviceConfidence.medium
-      : NetworkDeviceConfidence.low;
-  return NetworkDeviceClassification(type: type, confidence: confidence);
+  if (hasPrintingService) {
+    return NetworkDeviceClassification(
+      type: _classifyPrintingDevice(normalizedIdentity),
+      confidence: NetworkDeviceConfidence.high,
+    );
+  }
+  if (host == gateway) {
+    return const NetworkDeviceClassification(
+      type: DeviceType.router,
+      confidence: NetworkDeviceConfidence.high,
+    );
+  }
+  if (_containsRouterSignal(normalizedIdentity)) {
+    return const NetworkDeviceClassification(
+      type: DeviceType.router,
+      confidence: NetworkDeviceConfidence.medium,
+    );
+  }
+  return const NetworkDeviceClassification(
+    type: DeviceType.networkDevice,
+    confidence: NetworkDeviceConfidence.low,
+  );
+}
+
+DeviceType _classifyPrintingDevice(String identity) {
+  return identity.contains('plot') || identity.contains('ejet')
+      ? DeviceType.plotter
+      : DeviceType.printer;
 }
 
 bool _containsRouterSignal(String identity) {
