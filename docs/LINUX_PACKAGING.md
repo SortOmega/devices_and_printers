@@ -52,9 +52,23 @@ gpg --verify com.sortomega.DevicesAndPrinters-<version>-x86_64.flatpak.asc \
   com.sortomega.DevicesAndPrinters-<version>-x86_64.flatpak
 ```
 
-The Flatpak manifest grants normal desktop display and network access. Flatpak
-sandboxing can limit this app's host-device discovery because it relies on
-system commands and host services; the AppImage runs outside that sandbox.
+The Flatpak manifest grants desktop display, network, CUPS, audio, and BlueZ
+access for the current device discovery implementation. These are static
+Flatpak permissions declared in `packaging/linux/flatpak/manifest.yml`; the
+AppStream metainfo file does not grant sandbox permissions. PulseAudio access
+includes audio input. USB metadata is read from sysfs; raw USB access is not
+granted. If raw USB access becomes necessary, prefer integrating the USB portal
+instead of exposing every USB device directly.
+
+The Flatpak build includes the CUPS `lpstat` client and matching `libcups`
+library from pinned CUPS 2.4.21 sources, plus the BlueZ 5.88 `bluetoothctl`
+client; it does not include their host daemons. `pactl` is already provided by
+the pinned `org.freedesktop.Platform//25.08` runtime. The build checks that all
+three requested commands are available. The app also invokes `lsusb`,
+`dbus-monitor`, `udevadm`, and `xrandr`; those commands are not added here. In
+particular, USB enumeration and device change monitoring may be incomplete in
+Flatpak until their tools are provided or those paths are migrated to suitable
+APIs. The AppImage runs outside the Flatpak sandbox.
 
 The Flatpak package preserves the AppStream screenshot entries so software
 centers can display previews. AppStream requires screenshot images to use

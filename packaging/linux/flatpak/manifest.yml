@@ -9,11 +9,44 @@ finish-args:
   - --share=network
   - --socket=fallback-x11
   - --socket=wayland
+  - --socket=cups
+  - --socket=pulseaudio
   - --device=dri
+  - --system-talk-name=org.bluez
 modules:
+  - name: cups-client
+    buildsystem: simple
+    build-commands:
+      - ./configure --prefix=/app --disable-pam
+      - make -C cups -j${FLATPAK_BUILDER_N_JOBS}
+      - make -C systemv -j${FLATPAK_BUILDER_N_JOBS} lpstat
+      - install -Dm755 systemv/lpstat /app/bin/lpstat
+      - install -Dm755 cups/libcups.so.2 /app/lib/libcups.so.2
+      - install -Dm644 LICENSE /app/share/licenses/cups/LICENSE
+    sources:
+      - type: archive
+        url: https://github.com/OpenPrinting/cups/archive/refs/tags/v2.4.21.tar.gz
+        sha256: fb3d22d149be67073fd69d2d47dbd7fdee6ef9a10cbbb05bad3d68b7924c53b2
+        strip-components: 1
+  - name: bluez-client
+    buildsystem: simple
+    build-commands:
+      - ./bootstrap
+      - ./configure --prefix=/app --disable-systemd --disable-udev --disable-cups --disable-obex --disable-monitor --disable-mesh --disable-library --disable-manpages
+      - make -j${FLATPAK_BUILDER_N_JOBS} client/bluetoothctl
+      - install -Dm755 client/bluetoothctl /app/bin/bluetoothctl
+      - install -Dm644 COPYING /app/share/licenses/bluez/COPYING
+    sources:
+      - type: archive
+        url: https://github.com/bluez/bluez/archive/refs/tags/5.88.tar.gz
+        sha256: 667203f5dba91cf8b2094239dd9b415b487146cb00d4653179c11723dce52f19
+        strip-components: 1
   - name: devices-and-printers
     buildsystem: simple
     build-commands:
+      - test -x /app/bin/lpstat
+      - test -x /app/bin/bluetoothctl
+      - command -v pactl >/dev/null
       - install -Dm755 DevicesAndPrinters /app/bin/DevicesAndPrinters
       - cp -a data lib /app/bin/
       - install -Dm644 com.sortomega.DevicesAndPrinters.desktop /app/share/applications/com.sortomega.DevicesAndPrinters.desktop
