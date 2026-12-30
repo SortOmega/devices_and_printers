@@ -6,6 +6,16 @@ import '../data_sources/linux_display_discovery.dart';
 import '../../domain/models/device.dart';
 import '../../domain/repositories/device_repository.dart';
 
+typedef _SystemCommandResults = ({
+  CommandResult printers,
+  CommandResult usbDevices,
+  CommandResult bluetoothDevices,
+  CommandResult connectedBluetoothDevices,
+  CommandResult audioSinks,
+  CommandResult audioSources,
+  CommandResult displays,
+});
+
 class SystemDeviceRepository implements DeviceRepository {
   SystemDeviceRepository({
     SystemCommandRunner? commandRunner,
@@ -19,6 +29,26 @@ class SystemDeviceRepository implements DeviceRepository {
 
   @override
   Future<List<Device>> getDevices() async {
+    final results = await _readSystemCommandResults();
+    final printerDescriptions = await _getPrinterDescriptions(
+      results.printers.stdout,
+    );
+    final bluetoothInfo = await _getBluetoothInfo(
+      results.bluetoothDevices.stdout,
+    );
+    final discoveredDevices = await _discoverDevices(
+      results,
+      printerDescriptions,
+      bluetoothInfo,
+    );
+    final devices = _mergeEquivalentDevices(discoveredDevices);
+    if (cache != null) {
+      unawaited(cache!.save(devices));
+    }
+    return devices;
+  }
+
+  Future<_SystemCommandResults> _readSystemCommandResults() async {
     final results = await Future.wait([
       _commandRunner.run('lpstat', ['-p', '-v']),
       _commandRunner.run('lsusb', const []),
@@ -29,42 +59,57 @@ class SystemDeviceRepository implements DeviceRepository {
       _commandRunner.run('xrandr', ['--current', '--query']),
     ]);
 
-    final printerDescriptions = await _getPrinterDescriptions(
-      results[0].stdout,
+    return (
+      printers: results[0],
+      usbDevices: results[1],
+      bluetoothDevices: results[2],
+      connectedBluetoothDevices: results[3],
+      audioSinks: results[4],
+      audioSources: results[5],
+      displays: results[6],
     );
+  }
 
-    final bluetoothAddresses = _bluetoothAddresses(results[2].stdout);
+  Future<Map<String, String>> _getBluetoothInfo(String output) async {
+    final bluetoothAddresses = _bluetoothAddresses(output);
     final bluetoothInfoResults = await Future.wait([
       for (final address in bluetoothAddresses)
         _commandRunner.run('bluetoothctl', ['info', address]),
     ]);
-    final bluetoothInfo = <String, String>{
+    return <String, String>{
       for (var index = 0; index < bluetoothAddresses.length; index++)
         bluetoothAddresses[index]: bluetoothInfoResults[index].stdout,
     };
+  }
 
-    final printers = _parsePrinters(results[0].stdout, printerDescriptions);
+  Future<List<Device>> _discoverDevices(
+    _SystemCommandResults results,
+    Map<String, String> printerDescriptions,
+    Map<String, String> bluetoothInfo,
+  ) async {
+    final printers = _parsePrinters(
+      results.printers.stdout,
+      printerDescriptions,
+    );
     final displayDiscovery = _displayDiscovery;
-    final discoveredDevices = [
+    return [
       ...printers,
-      ..._parseUsbDevices(results[1].stdout, printers),
+      ..._parseUsbDevices(results.usbDevices.stdout, printers),
       ..._parseBluetoothDevices(
-        results[2].stdout,
-        results[3].stdout,
+        results.bluetoothDevices.stdout,
+        results.connectedBluetoothDevices.stdout,
         bluetoothInfo,
       ),
-      ..._parseAudioDevices(results[4].stdout, results[5].stdout),
+      ..._parseAudioDevices(
+        results.audioSinks.stdout,
+        results.audioSources.stdout,
+      ),
       if (displayDiscovery != null)
         ...await displayDiscovery.discover(
-          xrandrOutput: results[6].stdout,
-          audioSinksOutput: results[4].stdout,
+          xrandrOutput: results.displays.stdout,
+          audioSinksOutput: results.audioSinks.stdout,
         ),
     ];
-    final devices = _mergeEquivalentDevices(discoveredDevices);
-    if (cache != null) {
-      unawaited(cache!.save(devices));
-    }
-    return devices;
   }
 
   Future<Map<String, String>> _getPrinterDescriptions(
