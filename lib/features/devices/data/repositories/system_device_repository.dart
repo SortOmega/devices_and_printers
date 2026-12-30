@@ -7,7 +7,7 @@ import '../data_sources/cups_printer_discovery.dart';
 import '../data_sources/device_cache.dart';
 import '../data_sources/linux_audio_device_parser.dart';
 import '../data_sources/linux_display_discovery.dart';
-import '../data_sources/linux_usb_device_parser.dart';
+import '../data_sources/linux_usb_device_discovery.dart';
 import '../data_sources/linux_usb_port_discovery.dart';
 import '../../domain/models/device.dart';
 import '../../domain/repositories/device_repository.dart';
@@ -32,10 +32,12 @@ class SystemDeviceRepository implements DeviceRepository {
   final SystemCommandRunner _commandRunner;
   final _audioDeviceParser = const LinuxAudioDeviceParser();
   final LinuxUsbPortDiscovery _usbPortDiscovery;
+  late final _usbDeviceDiscovery = LinuxUsbDeviceDiscovery(
+    portDiscovery: _usbPortDiscovery,
+  );
   late final _cupsPrinterDiscovery = CupsPrinterDiscovery(_commandRunner);
   late final _bluetoothDiscovery = BluetoothDeviceDiscovery(_commandRunner);
   final _bluetoothParser = const BluetoothDeviceParser();
-  final _usbDeviceParser = const LinuxUsbDeviceParser();
   final LinuxDisplayDiscovery? _displayDiscovery;
   final DeviceCache? cache;
 
@@ -77,15 +79,14 @@ class SystemDeviceRepository implements DeviceRepository {
     final printers = await _cupsPrinterDiscovery.discover(
       results.printers.stdout,
     );
-    final usbPortPaths = await _usbPortDiscovery.discover();
+    final usbDevices = await _usbDeviceDiscovery.discover(
+      results.usbDevices.stdout,
+      printers: printers,
+    );
     final displayDiscovery = _displayDiscovery;
     return [
       ...printers,
-      ..._usbDeviceParser.parse(
-        results.usbDevices.stdout,
-        printers,
-        usbPortPaths,
-      ),
+      ...usbDevices,
       ...bluetoothDevices,
       ..._audioDeviceParser.parse(
         results.audioSinks.stdout,
