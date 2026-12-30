@@ -5,7 +5,7 @@ import '../data_sources/bluetooth_device_parser.dart';
 import '../data_sources/bluetooth_device_discovery.dart';
 import '../data_sources/cups_printer_discovery.dart';
 import '../data_sources/device_cache.dart';
-import '../data_sources/linux_audio_device_parser.dart';
+import '../data_sources/linux_audio_device_discovery.dart';
 import '../data_sources/linux_display_discovery.dart';
 import '../data_sources/linux_usb_device_discovery.dart';
 import '../data_sources/linux_usb_port_discovery.dart';
@@ -15,8 +15,6 @@ import '../../domain/repositories/device_repository.dart';
 typedef _SystemCommandResults = ({
   CommandResult printers,
   CommandResult usbDevices,
-  CommandResult audioSinks,
-  CommandResult audioSources,
   CommandResult displays,
 });
 
@@ -30,13 +28,13 @@ class SystemDeviceRepository implements DeviceRepository {
        _usbPortDiscovery = usbPortDiscovery ?? LinuxUsbPortDiscovery();
 
   final SystemCommandRunner _commandRunner;
-  final _audioDeviceParser = const LinuxAudioDeviceParser();
   final LinuxUsbPortDiscovery _usbPortDiscovery;
   late final _usbDeviceDiscovery = LinuxUsbDeviceDiscovery(
     portDiscovery: _usbPortDiscovery,
   );
   late final _cupsPrinterDiscovery = CupsPrinterDiscovery(_commandRunner);
   late final _bluetoothDiscovery = BluetoothDeviceDiscovery(_commandRunner);
+  late final _audioDeviceDiscovery = LinuxAudioDeviceDiscovery(_commandRunner);
   final _bluetoothParser = const BluetoothDeviceParser();
   final LinuxDisplayDiscovery? _displayDiscovery;
   final DeviceCache? cache;
@@ -44,9 +42,15 @@ class SystemDeviceRepository implements DeviceRepository {
   @override
   Future<List<Device>> getDevices() async {
     final bluetoothDevicesFuture = _bluetoothDiscovery.discover();
+    final audioDiscoveryFuture = _audioDeviceDiscovery.discover();
     final results = await _readSystemCommandResults();
     final bluetoothDevices = await bluetoothDevicesFuture;
-    final discoveredDevices = await _discoverDevices(results, bluetoothDevices);
+    final audioResult = await audioDiscoveryFuture;
+    final discoveredDevices = await _discoverDevices(
+      results,
+      bluetoothDevices,
+      audioResult,
+    );
     final devices = _bluetoothParser.mergeEquivalentDevices(discoveredDevices);
     if (cache != null) {
       unawaited(cache!.save(devices));
@@ -58,23 +62,16 @@ class SystemDeviceRepository implements DeviceRepository {
     final results = await Future.wait([
       _commandRunner.run('lpstat', ['-p', '-v']),
       _commandRunner.run('lsusb', const []),
-      _commandRunner.run('pactl', ['list', 'sinks']),
-      _commandRunner.run('pactl', ['list', 'sources']),
       _commandRunner.run('xrandr', ['--current', '--query']),
     ]);
 
-    return (
-      printers: results[0],
-      usbDevices: results[1],
-      audioSinks: results[2],
-      audioSources: results[3],
-      displays: results[4],
-    );
+    return (printers: results[0], usbDevices: results[1], displays: results[2]);
   }
 
   Future<List<Device>> _discoverDevices(
     _SystemCommandResults results,
     List<Device> bluetoothDevices,
+    LinuxAudioDiscoveryResult audioResult,
   ) async {
     final printers = await _cupsPrinterDiscovery.discover(
       results.printers.stdout,
@@ -88,14 +85,11 @@ class SystemDeviceRepository implements DeviceRepository {
       ...printers,
       ...usbDevices,
       ...bluetoothDevices,
-      ..._audioDeviceParser.parse(
-        results.audioSinks.stdout,
-        results.audioSources.stdout,
-      ),
+      ...audioResult.devices,
       if (displayDiscovery != null)
         ...await displayDiscovery.discover(
           xrandrOutput: results.displays.stdout,
-          audioSinksOutput: results.audioSinks.stdout,
+          audioSinksOutput: audioResult.sinksOutput,
         ),
     ];
   }
