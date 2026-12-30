@@ -1,7 +1,9 @@
 import 'dart:async';
 
 import '../data_sources/system_command_runner.dart';
+import '../data_sources/bluetooth_device_parser.dart';
 import '../data_sources/device_cache.dart';
+import '../data_sources/device_name_classifier.dart';
 import '../data_sources/linux_display_discovery.dart';
 import '../../domain/models/device.dart';
 import '../../domain/repositories/device_repository.dart';
@@ -24,6 +26,8 @@ class SystemDeviceRepository implements DeviceRepository {
   }) : _commandRunner = commandRunner ?? ProcessSystemCommandRunner();
 
   final SystemCommandRunner _commandRunner;
+  final _bluetoothParser = const BluetoothDeviceParser();
+  final _deviceNameClassifier = const DeviceNameClassifier();
   final LinuxDisplayDiscovery? _displayDiscovery;
   final DeviceCache? cache;
 
@@ -41,7 +45,7 @@ class SystemDeviceRepository implements DeviceRepository {
       printerDescriptions,
       bluetoothInfo,
     );
-    final devices = _mergeEquivalentDevices(discoveredDevices);
+    final devices = _bluetoothParser.mergeEquivalentDevices(discoveredDevices);
     if (cache != null) {
       unawaited(cache!.save(devices));
     }
@@ -71,7 +75,7 @@ class SystemDeviceRepository implements DeviceRepository {
   }
 
   Future<Map<String, String>> _getBluetoothInfo(String output) async {
-    final bluetoothAddresses = _bluetoothAddresses(output);
+    final bluetoothAddresses = _bluetoothParser.addresses(output);
     final bluetoothInfoResults = await Future.wait([
       for (final address in bluetoothAddresses)
         _commandRunner.run('bluetoothctl', ['info', address]),
@@ -95,7 +99,7 @@ class SystemDeviceRepository implements DeviceRepository {
     return [
       ...printers,
       ..._parseUsbDevices(results.usbDevices.stdout, printers),
-      ..._parseBluetoothDevices(
+      ..._bluetoothParser.parse(
         results.bluetoothDevices.stdout,
         results.connectedBluetoothDevices.stdout,
         bluetoothInfo,
@@ -221,7 +225,7 @@ class SystemDeviceRepository implements DeviceRepository {
         continue;
       }
       final type =
-          _classifyDevice(name) ??
+          _deviceNameClassifier.classify(name) ??
           _configuredUsbPrinterType(name, printers) ??
           DeviceType.unknown;
       if (type != DeviceType.unknown &&
@@ -294,250 +298,6 @@ class SystemDeviceRepository implements DeviceRepository {
       'mediatek bluetooth',
       'qualcomm bluetooth',
     ]);
-  }
-
-  List<String> _bluetoothAddresses(String output) {
-    return output
-        .split('\n')
-        .where((line) => line.trim().startsWith('Device '))
-        .map((line) => line.trim().split(RegExp(r'\s+')))
-        .where((parts) => parts.length > 1)
-        .map((parts) => parts[1])
-        .toSet()
-        .toList();
-  }
-
-  List<Device> _parseBluetoothDevices(
-    String output,
-    String connectedOutput,
-    Map<String, String> infoByAddress,
-  ) {
-    final connectedIds = connectedOutput
-        .split('\n')
-        .where((line) => line.trim().startsWith('Device '))
-        .map((line) => line.trim().split(RegExp(r'\s+'))[1])
-        .toSet();
-
-    return output
-        .split('\n')
-        .where((line) => line.trim().startsWith('Device '))
-        .map((line) {
-          final parts = line.trim().split(RegExp(r'\s+'));
-          final id = parts.length > 1 ? parts[1] : line.hashCode.toString();
-          final name = parts.length > 2 ? parts.sublist(2).join(' ') : id;
-          final info = infoByAddress[id] ?? '';
-          final infoName = _bluetoothInfoField(info, 'Name');
-          final iconName = _bluetoothInfoField(info, 'Icon');
-          final deviceClass = _bluetoothInfoField(info, 'Class');
-          final displayName = infoName ?? name;
-          final type =
-              _bluetoothType(displayName, iconName) ??
-              _classifyDevice(displayName) ??
-              DeviceType.unknown;
-          return Device(
-            id: 'bluetooth:$id',
-            name: displayName,
-            type: type,
-            connection: DeviceConnection.bluetooth,
-            status: connectedIds.contains(id)
-                ? DeviceStatus.active
-                : DeviceStatus.disconnected,
-            details: id,
-            connectionPort: id,
-            additionalDetails: {
-              'bluetoothAddress': id,
-              'bluetoothIcon': ?iconName,
-              'bluetoothClass': ?deviceClass,
-            },
-          );
-        })
-        .toList();
-  }
-
-  String? _bluetoothInfoField(String info, String field) {
-    final match = RegExp(
-      '^\\s*$field:\\s*(.+)\$',
-      multiLine: true,
-      caseSensitive: false,
-    ).firstMatch(info);
-    return match?.group(1)?.trim();
-  }
-
-  DeviceType? _bluetoothType(String name, String? iconName) {
-    final normalizedIcon = iconName?.toLowerCase() ?? '';
-    if (normalizedIcon.contains('gaming') ||
-        normalizedIcon.contains('joystick') ||
-        normalizedIcon.contains('gamepad') ||
-        _containsAny(name.toLowerCase(), [
-          'gamepad',
-          'joystick',
-          'dualsense',
-          'dual sense',
-          'xbox',
-          'playstation',
-        ])) {
-      return DeviceType.gameConsole;
-    }
-    if (normalizedIcon.contains('headset') ||
-        normalizedIcon.contains('headphone') ||
-        _containsAny(name.toLowerCase(), [
-          'headset',
-          'headphone',
-          'earbud',
-          'auricular',
-        ])) {
-      return DeviceType.headset;
-    }
-    if (normalizedIcon.contains('microphone') ||
-        _containsAny(name.toLowerCase(), ['microphone', ' microphone '])) {
-      return DeviceType.microphone;
-    }
-    if (normalizedIcon.contains('speaker') ||
-        normalizedIcon.contains('audio-card') ||
-        _containsAny(name.toLowerCase(), [
-          'speaker',
-          'parlante',
-          'soundbar',
-          'loudspeaker',
-        ])) {
-      return DeviceType.speaker;
-    }
-    if (normalizedIcon.contains('keyboard')) {
-      return DeviceType.keyboard;
-    }
-    if (normalizedIcon.contains('mouse')) {
-      return DeviceType.mouse;
-    }
-    if (normalizedIcon.contains('camera')) {
-      return DeviceType.camera;
-    }
-    if (normalizedIcon.contains('phone')) {
-      return DeviceType.phone;
-    }
-    return null;
-  }
-
-  List<Device> _mergeEquivalentDevices(List<Device> devices) {
-    final merged = <Device>[];
-    final consumedIds = <int>{};
-
-    for (
-      var bluetoothIndex = 0;
-      bluetoothIndex < devices.length;
-      bluetoothIndex++
-    ) {
-      final bluetoothDevice = devices[bluetoothIndex];
-      if (bluetoothDevice.connection != DeviceConnection.bluetooth ||
-          consumedIds.contains(bluetoothIndex)) {
-        continue;
-      }
-
-      var candidateIndex = -1;
-      for (var index = 0; index < devices.length; index++) {
-        if (index == bluetoothIndex ||
-            consumedIds.contains(index) ||
-            devices[index].connection == DeviceConnection.bluetooth ||
-            devices[index].connection == DeviceConnection.network) {
-          continue;
-        }
-        if (_namesMayMatch(bluetoothDevice.name, devices[index].name)) {
-          candidateIndex = index;
-          break;
-        }
-      }
-      if (candidateIndex < 0) continue;
-
-      consumedIds
-        ..add(bluetoothIndex)
-        ..add(candidateIndex);
-      merged.add(
-        _mergeBluetoothWithCandidate(bluetoothDevice, devices[candidateIndex]),
-      );
-    }
-
-    for (var index = 0; index < devices.length; index++) {
-      if (!consumedIds.contains(index)) {
-        merged.add(devices[index]);
-      }
-    }
-    return merged;
-  }
-
-  bool _namesMayMatch(String firstName, String secondName) {
-    final first = _normalizedDeviceName(firstName);
-    final second = _normalizedDeviceName(secondName);
-    if (first.isEmpty || second.isEmpty) return false;
-    if (first == second) return true;
-    return first.length >= 6 &&
-        second.length >= 6 &&
-        (first.contains(second) || second.contains(first));
-  }
-
-  String _normalizedDeviceName(String name) {
-    var normalized = name
-        .toLowerCase()
-        .replaceAll(RegExp(r'[^a-z0-9]+'), ' ')
-        .trim();
-    const removableTokens = [
-      'corp',
-      'corporation',
-      'bluetooth',
-      'wireless',
-      'controller',
-      'headphones',
-      'headset',
-      'microphone',
-      'speaker',
-      'parlante',
-      'audio',
-      'built',
-      'in',
-      'output',
-      'input',
-    ];
-    final tokens = normalized
-        .split(' ')
-        .where((token) => token.isNotEmpty && !removableTokens.contains(token));
-    return tokens.join(' ').replaceAll(RegExp(r'\s+'), ' ').trim();
-  }
-
-  Device _mergeBluetoothWithCandidate(
-    Device bluetoothDevice,
-    Device candidate,
-  ) {
-    final candidateComponents = candidate.components.isNotEmpty
-        ? candidate.components
-        : [candidate.toComponent()];
-    final bluetoothComponent = bluetoothDevice.toComponent();
-    final components = [
-      ...candidateComponents,
-      if (!candidateComponents.any(
-        (component) => component.id == bluetoothComponent.id,
-      ))
-        bluetoothComponent,
-    ];
-    final resolvedType =
-        candidate.type != DeviceType.unknown &&
-            candidate.type != DeviceType.bluetooth
-        ? candidate.type
-        : bluetoothDevice.type;
-    final details = candidate.additionalDetails;
-    return Device(
-      id: candidate.id,
-      name: candidate.name,
-      type: resolvedType,
-      connection: candidate.connection,
-      status:
-          candidate.status == DeviceStatus.active ||
-              bluetoothDevice.status == DeviceStatus.active
-          ? DeviceStatus.active
-          : candidate.status,
-      details: candidate.details,
-      vendor: candidate.vendor,
-      connectionPort: candidate.connectionPort,
-      additionalDetails: {...details, ...bluetoothDevice.additionalDetails},
-      components: components,
-    );
   }
 
   List<Device> _parseAudioDevices(String sinksOutput, String sourcesOutput) {
@@ -673,70 +433,6 @@ class SystemDeviceRepository implements DeviceRepository {
       if (match != null) {
         return match.group(1);
       }
-    }
-    return null;
-  }
-
-  DeviceType? _classifyDevice(String name) {
-    final normalizedName = name.toLowerCase();
-    if (_containsAny(normalizedName, [
-      'speaker',
-      'parlante',
-      'soundbar',
-      'loudspeaker',
-      'homepod',
-    ])) {
-      return DeviceType.speaker;
-    }
-    if (_containsAny(normalizedName, [
-      'playstation',
-      'ps5',
-      'ps4',
-      'xbox',
-      'nintendo',
-      'switch',
-      'steam deck',
-      'game console',
-      'gaming console',
-      'gamepad',
-      'joystick',
-    ])) {
-      return DeviceType.gameConsole;
-    }
-    if (_containsAny(normalizedName, ['plotter', 'plot'])) {
-      return DeviceType.plotter;
-    }
-    if (_containsAny(normalizedName, ['printer', 'print'])) {
-      return DeviceType.printer;
-    }
-    if (_containsAny(normalizedName, ['monitor', 'display', 'screen'])) {
-      return DeviceType.monitor;
-    }
-    if (_containsAny(normalizedName, [
-      'headset',
-      'headphone',
-      'earbud',
-      'auricular',
-    ])) {
-      return DeviceType.headset;
-    }
-    if (_containsAny(normalizedName, ['microphone', 'mic'])) {
-      return DeviceType.microphone;
-    }
-    if (_containsAny(normalizedName, ['mouse', 'raton', 'ratón'])) {
-      return DeviceType.mouse;
-    }
-    if (_containsAny(normalizedName, ['keyboard', 'teclado'])) {
-      return DeviceType.keyboard;
-    }
-    if (_containsAny(normalizedName, ['camera', 'webcam'])) {
-      return DeviceType.camera;
-    }
-    if (_containsAny(normalizedName, ['phone', 'mobile', 'galaxy', 'iphone'])) {
-      return DeviceType.phone;
-    }
-    if (_containsAny(normalizedName, ['drive', 'storage', 'disk'])) {
-      return DeviceType.storage;
     }
     return null;
   }
