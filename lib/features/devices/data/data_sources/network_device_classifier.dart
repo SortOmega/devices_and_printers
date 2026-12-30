@@ -1,5 +1,7 @@
 import '../../domain/models/device.dart';
 
+enum NetworkDeviceConfidence { high, medium, low }
+
 class NetworkDeviceClassification {
   const NetworkDeviceClassification({
     required this.type,
@@ -7,7 +9,7 @@ class NetworkDeviceClassification {
   });
 
   final DeviceType type;
-  final String confidence;
+  final NetworkDeviceConfidence confidence;
 }
 
 NetworkDeviceClassification classifyNetworkDevice({
@@ -31,10 +33,10 @@ NetworkDeviceClassification classifyNetworkDevice({
       ? DeviceType.router
       : DeviceType.networkDevice;
   final confidence = hasPrintingService || host == gateway
-      ? 'high'
+      ? NetworkDeviceConfidence.high
       : looksLikeRouter
-      ? 'medium'
-      : 'low';
+      ? NetworkDeviceConfidence.medium
+      : NetworkDeviceConfidence.low;
   return NetworkDeviceClassification(type: type, confidence: confidence);
 }
 

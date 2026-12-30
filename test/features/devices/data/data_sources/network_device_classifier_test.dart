@@ -13,7 +13,7 @@ void main() {
     );
 
     expect(classification.type, DeviceType.router);
-    expect(classification.confidence, 'high');
+    expect(classification.confidence, NetworkDeviceConfidence.high);
   });
 
   test('keeps a web-only host as a low-confidence network device', () {
@@ -25,7 +25,7 @@ void main() {
     );
 
     expect(classification.type, DeviceType.networkDevice);
-    expect(classification.confidence, 'low');
+    expect(classification.confidence, NetworkDeviceConfidence.low);
   });
 
   test('requires a printing service before classifying a plotter', () {
@@ -37,7 +37,7 @@ void main() {
     );
 
     expect(classification.type, DeviceType.plotter);
-    expect(classification.confidence, 'high');
+    expect(classification.confidence, NetworkDeviceConfidence.high);
   });
 
   test('classifies a strong router hostname signal with medium confidence', () {
@@ -49,6 +49,6 @@ void main() {
     );
 
     expect(classification.type, DeviceType.router);
-    expect(classification.confidence, 'medium');
+    expect(classification.confidence, NetworkDeviceConfidence.medium);
   });
 }

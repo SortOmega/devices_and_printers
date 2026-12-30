@@ -61,7 +61,7 @@ class SocketNetworkDeviceScanner implements NetworkDeviceScanner {
     );
     final additionalDetails = <String, String>{
       'classification': classification.type.name,
-      'confidence': classification.confidence,
+      'confidence': classification.confidence.name,
     };
     if (gateway != null) {
       additionalDetails['defaultGateway'] = gateway;
