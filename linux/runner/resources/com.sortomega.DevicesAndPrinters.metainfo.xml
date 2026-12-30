@@ -2,7 +2,7 @@
 <component type="desktop-application">
   <id>com.sortomega.DevicesAndPrinters</id>
   <metadata_license>CC0-1.0</metadata_license>
-  <project_license>MIT</project_license>
+  <project_license>GPL-2.0-only</project_license>
 
   <name>Devices and Printers</name>
   <name xml:lang="es">Dispositivos e Impresoras</name>
@@ -28,6 +28,16 @@
   </description>
 
   <launchable type="desktop-id">com.sortomega.DevicesAndPrinters.desktop</launchable>
+
+  <supports>
+    <control>keyboard</control>
+    <control>pointing</control>
+    <control>touch</control>
+  </supports>
+
+  <requires>
+    <display_length compare="ge">360</display_length>
+  </requires>
 
   <url type="homepage">https://www.sortomega.com</url>
   <url type="bugtracker">https://github.com/SortOmega/devices_and_printers/issues</url>
