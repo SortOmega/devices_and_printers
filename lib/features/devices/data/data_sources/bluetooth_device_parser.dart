@@ -1,10 +1,12 @@
 import '../../domain/models/device.dart';
+import 'bluetooth_device_type_classifier.dart';
 import 'device_name_classifier.dart';
 
 class BluetoothDeviceParser {
   const BluetoothDeviceParser();
 
   final _nameClassifier = const DeviceNameClassifier();
+  final _bluetoothTypeClassifier = const BluetoothDeviceTypeClassifier();
 
   List<String> addresses(String output) {
     return output
@@ -41,7 +43,7 @@ class BluetoothDeviceParser {
           final deviceClass = _bluetoothInfoField(info, 'Class');
           final displayName = infoName ?? name;
           final type =
-              _bluetoothType(displayName, iconName) ??
+              _bluetoothTypeClassifier.classify(displayName, iconName) ??
               _nameClassifier.classify(displayName) ??
               DeviceType.unknown;
           return Device(
@@ -71,63 +73,5 @@ class BluetoothDeviceParser {
       caseSensitive: false,
     ).firstMatch(info);
     return match?.group(1)?.trim();
-  }
-
-  DeviceType? _bluetoothType(String name, String? iconName) {
-    final normalizedIcon = iconName?.toLowerCase() ?? '';
-    if (normalizedIcon.contains('gaming') ||
-        normalizedIcon.contains('joystick') ||
-        normalizedIcon.contains('gamepad') ||
-        _containsAny(name.toLowerCase(), [
-          'gamepad',
-          'joystick',
-          'dualsense',
-          'dual sense',
-          'xbox',
-          'playstation',
-        ])) {
-      return DeviceType.gameConsole;
-    }
-    if (normalizedIcon.contains('headset') ||
-        normalizedIcon.contains('headphone') ||
-        _containsAny(name.toLowerCase(), [
-          'headset',
-          'headphone',
-          'earbud',
-          'auricular',
-        ])) {
-      return DeviceType.headset;
-    }
-    if (normalizedIcon.contains('microphone') ||
-        _containsAny(name.toLowerCase(), ['microphone', ' microphone '])) {
-      return DeviceType.microphone;
-    }
-    if (normalizedIcon.contains('speaker') ||
-        normalizedIcon.contains('audio-card') ||
-        _containsAny(name.toLowerCase(), [
-          'speaker',
-          'parlante',
-          'soundbar',
-          'loudspeaker',
-        ])) {
-      return DeviceType.speaker;
-    }
-    if (normalizedIcon.contains('keyboard')) {
-      return DeviceType.keyboard;
-    }
-    if (normalizedIcon.contains('mouse')) {
-      return DeviceType.mouse;
-    }
-    if (normalizedIcon.contains('camera')) {
-      return DeviceType.camera;
-    }
-    if (normalizedIcon.contains('phone')) {
-      return DeviceType.phone;
-    }
-    return null;
-  }
-
-  bool _containsAny(String value, List<String> candidates) {
-    return candidates.any(value.contains);
   }
 }
