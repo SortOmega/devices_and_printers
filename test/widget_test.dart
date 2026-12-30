@@ -11,6 +11,7 @@ import 'package:devices_and_printers/features/devices/presentation/view_models/d
 import 'package:devices_and_printers/features/devices/presentation/widgets/windows/devices_window.dart';
 import 'package:devices_and_printers/features/devices/presentation/widgets/windows/about_window.dart';
 import 'package:devices_and_printers/features/devices/presentation/widgets/components/device_card.dart';
+import 'package:devices_and_printers/features/devices/presentation/widgets/components/device_details_panel.dart';
 import 'package:devices_and_printers/l10n/generated/app_localizations.dart';
 
 class FakeDeviceRepository implements DeviceRepository {
@@ -60,8 +61,9 @@ class WindowsGroupingRepository implements DeviceRepository {
   ];
 }
 
-Widget localizedApp(Widget home) {
+Widget localizedApp(Widget home, {Locale locale = const Locale('en')}) {
   return MaterialApp(
+    locale: locale,
     localizationsDelegates: const [
       AppLocalizations.delegate,
       GlobalMaterialLocalizations.delegate,
@@ -316,6 +318,57 @@ void main() {
     await tester.tap(find.text('Config'));
     await tester.pumpAndSettle();
     expect(find.text('Work in progress'), findsOneWidget);
+  });
+
+  testWidgets('localizes the integrated webcam USB port detail', (
+    WidgetTester tester,
+  ) async {
+    const device = Device(
+      id: 'usb:integrated-webcam',
+      name: 'Integrated_Webcam_HD',
+      type: DeviceType.camera,
+      connection: DeviceConnection.integrated,
+      status: DeviceStatus.active,
+      connectionPort: '1-3.2',
+      additionalDetails: {'usbPortPath': '1-3.2'},
+    );
+
+    await tester.pumpWidget(
+      localizedApp(DeviceDetailsPanel(device: device, onClose: () {})),
+    );
+    expect(find.text('Internal USB port'), findsOneWidget);
+    expect(find.text('Integrated'), findsOneWidget);
+
+    await tester.pumpWidget(
+      localizedApp(
+        DeviceDetailsPanel(device: device, onClose: () {}),
+        locale: const Locale('es'),
+      ),
+    );
+    expect(find.text('Puerto USB interno'), findsOneWidget);
+    expect(find.text('Integrado'), findsOneWidget);
+  });
+
+  testWidgets('shows integrated connection in the webcam card', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      localizedApp(
+        DeviceCard(
+          device: const Device(
+            id: 'usb:integrated-webcam',
+            name: 'Integrated_Webcam_HD',
+            type: DeviceType.camera,
+            connection: DeviceConnection.integrated,
+            status: DeviceStatus.active,
+          ),
+          isSelected: false,
+          onSelected: (_) {},
+        ),
+      ),
+    );
+
+    expect(find.text('Active · Integrated'), findsOneWidget);
   });
 
   testWidgets('keeps only one card selected at a time', (

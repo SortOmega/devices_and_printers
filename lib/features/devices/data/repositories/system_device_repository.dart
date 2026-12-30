@@ -5,6 +5,7 @@ import '../data_sources/bluetooth_device_parser.dart';
 import '../data_sources/device_cache.dart';
 import '../data_sources/device_name_classifier.dart';
 import '../data_sources/linux_display_discovery.dart';
+import '../data_sources/linux_usb_port_discovery.dart';
 import '../../domain/models/device.dart';
 import '../../domain/repositories/device_repository.dart';
 
@@ -21,11 +22,14 @@ typedef _SystemCommandResults = ({
 class SystemDeviceRepository implements DeviceRepository {
   SystemDeviceRepository({
     SystemCommandRunner? commandRunner,
+    LinuxUsbPortDiscovery? usbPortDiscovery,
     this._displayDiscovery,
     this.cache,
-  }) : _commandRunner = commandRunner ?? ProcessSystemCommandRunner();
+  }) : _commandRunner = commandRunner ?? ProcessSystemCommandRunner(),
+       _usbPortDiscovery = usbPortDiscovery ?? LinuxUsbPortDiscovery();
 
   final SystemCommandRunner _commandRunner;
+  final LinuxUsbPortDiscovery _usbPortDiscovery;
   final _bluetoothParser = const BluetoothDeviceParser();
   final _deviceNameClassifier = const DeviceNameClassifier();
   final LinuxDisplayDiscovery? _displayDiscovery;
@@ -95,10 +99,11 @@ class SystemDeviceRepository implements DeviceRepository {
       results.printers.stdout,
       printerDescriptions,
     );
+    final usbPortPaths = await _usbPortDiscovery.discover();
     final displayDiscovery = _displayDiscovery;
     return [
       ...printers,
-      ..._parseUsbDevices(results.usbDevices.stdout, printers),
+      ..._parseUsbDevices(results.usbDevices.stdout, printers, usbPortPaths),
       ..._bluetoothParser.parse(
         results.bluetoothDevices.stdout,
         results.connectedBluetoothDevices.stdout,
@@ -210,7 +215,11 @@ class SystemDeviceRepository implements DeviceRepository {
     return devices;
   }
 
-  List<Device> _parseUsbDevices(String output, List<Device> printers) {
+  List<Device> _parseUsbDevices(
+    String output,
+    List<Device> printers,
+    Map<String, String> usbPortPaths,
+  ) {
     final devices = <Device>[];
     for (final line in output.split('\n')) {
       final trimmed = line.trim();
@@ -232,16 +241,24 @@ class SystemDeviceRepository implements DeviceRepository {
           _configuredUsbPrinterType(name, printers) != null) {
         continue;
       }
+      final isIntegratedCamera =
+          type == DeviceType.camera &&
+          _deviceNameClassifier.isIntegratedCamera(name);
+      final address = _usbAddress(trimmed);
+      final usbPortPath = address == null ? null : usbPortPaths[address];
       devices.add(
         Device(
           id: 'usb:${trimmed.hashCode}',
           name: name,
           type: type,
-          connection: DeviceConnection.usb,
+          connection: isIntegratedCamera
+              ? DeviceConnection.integrated
+              : DeviceConnection.usb,
           status: DeviceStatus.active,
           details: trimmed,
           vendor: _usbVendor(trimmed),
-          connectionPort: _usbLocation(trimmed),
+          connectionPort: usbPortPath ?? _usbLocation(trimmed),
+          additionalDetails: {'usbPortPath': ?usbPortPath},
         ),
       );
     }
@@ -472,5 +489,11 @@ class SystemDeviceRepository implements DeviceRepository {
   String? _usbLocation(String line) {
     final match = RegExp(r'^(Bus\s+\S+\s+Device\s+\S+:?)').firstMatch(line);
     return match?.group(1)?.replaceAll(':', '');
+  }
+
+  String? _usbAddress(String line) {
+    final match = RegExp(r'^Bus\s+(\d+)\s+Device\s+(\d+):').firstMatch(line);
+    if (match == null) return null;
+    return '${int.parse(match.group(1)!)}:${int.parse(match.group(2)!)}';
   }
 }

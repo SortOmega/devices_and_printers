@@ -75,6 +75,7 @@ String detailLabel(String key, AppLocalizations l10n) {
     'audioSampleSpecification' => l10n.audioSampleSpecification,
     'audioChannelMap' => l10n.audioChannelMap,
     'audioSinkState' => l10n.audioSinkState,
+    'usbPortPath' => l10n.usbPortPath,
     _ => key,
   };
 }

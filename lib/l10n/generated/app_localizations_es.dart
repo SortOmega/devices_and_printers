@@ -279,6 +279,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get deviceDetails => 'Detalles';
 
   @override
+  String get usbPortPath => 'Puerto USB interno';
+
+  @override
   String get deviceVendor => 'Proveedor';
 
   @override

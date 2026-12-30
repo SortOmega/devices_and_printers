@@ -3,6 +3,21 @@ import '../../domain/models/device.dart';
 class DeviceNameClassifier {
   const DeviceNameClassifier();
 
+  bool isIntegratedCamera(String name) {
+    final normalizedName = name.toLowerCase().replaceAll(
+      RegExp(r'[^a-z0-9]+'),
+      ' ',
+    );
+    return [
+      'integrated webcam',
+      'integrated camera',
+      'built in webcam',
+      'built in camera',
+      'internal webcam',
+      'internal camera',
+    ].any(normalizedName.contains);
+  }
+
   DeviceType? classify(String name) {
     final normalizedName = name.toLowerCase();
     if (_containsAny(normalizedName, [

@@ -620,6 +620,12 @@ abstract class AppLocalizations {
   /// **'Details'**
   String get deviceDetails;
 
+  /// No description provided for @usbPortPath.
+  ///
+  /// In en, this message translates to:
+  /// **'Internal USB port'**
+  String get usbPortPath;
+
   /// No description provided for @deviceVendor.
   ///
   /// In en, this message translates to:

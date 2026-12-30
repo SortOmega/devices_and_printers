@@ -1,5 +1,8 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:devices_and_printers/features/devices/data/data_sources/linux_usb_port_discovery.dart';
 import 'package:devices_and_printers/features/devices/data/data_sources/system_command_runner.dart';
 import 'package:devices_and_printers/features/devices/data/repositories/system_device_repository.dart';
 import 'package:devices_and_printers/features/devices/domain/models/device.dart';
@@ -277,6 +280,61 @@ void main() {
     expect(devices.single.status, DeviceStatus.active);
     expect(devices.single.connection, DeviceConnection.usb);
     expect(devices.single.connectionPort, 'Bus 001 Device 004');
+  });
+
+  test(
+    'marks an integrated webcam as integrated and exposes its USB path',
+    () async {
+      final sysfsDirectory = await Directory.systemTemp.createTemp(
+        'usb-device-test-',
+      );
+      addTearDown(() => sysfsDirectory.delete(recursive: true));
+      final webcam = Directory('${sysfsDirectory.path}/1-3.2');
+      await webcam.create();
+      await File('${webcam.path}/busnum').writeAsString('1\n');
+      await File('${webcam.path}/devnum').writeAsString('8\n');
+
+      final repository = SystemDeviceRepository(
+        commandRunner: FakeCommandRunner({
+          'lsusb': const CommandResult(
+            stdout: 'Bus 001 Device 008: ID 0bda:58f4 Integrated_Webcam_HD\n',
+            stderr: '',
+            exitCode: 0,
+          ),
+        }),
+        usbPortDiscovery: LinuxUsbPortDiscovery(
+          devicesDirectory: sysfsDirectory,
+        ),
+      );
+
+      final devices = await repository.getDevices();
+
+      expect(devices, hasLength(1));
+      expect(devices.single.type, DeviceType.camera);
+      expect(devices.single.connection, DeviceConnection.integrated);
+      expect(devices.single.connectionPort, '1-3.2');
+      expect(devices.single.additionalDetails['usbPortPath'], '1-3.2');
+      expect(devices.single.details, contains('Bus 001 Device 008'));
+    },
+  );
+
+  test('keeps an external USB webcam classified as USB', () async {
+    final repository = SystemDeviceRepository(
+      commandRunner: FakeCommandRunner({
+        'lsusb': const CommandResult(
+          stdout: 'Bus 001 Device 009: ID 046d:0825 Logitech C920 Webcam\n',
+          stderr: '',
+          exitCode: 0,
+        ),
+      }),
+    );
+
+    final devices = await repository.getDevices();
+
+    expect(devices, hasLength(1));
+    expect(devices.single.type, DeviceType.camera);
+    expect(devices.single.connection, DeviceConnection.usb);
+    expect(devices.single.connectionPort, 'Bus 001 Device 009');
   });
 
   test('uses the configured CUPS printer for its USB identity', () async {

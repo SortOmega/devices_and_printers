@@ -104,6 +104,7 @@
   "deviceConnection": "Connection",
   "devicePort": "Port",
   "deviceDetails": "Details",
+  "usbPortPath": "Internal USB port",
   "deviceVendor": "Provider",
   "deviceComponents": "Components",
   "routers": "Routers and access points",
