@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'network_scan_backend.dart';
 import 'system_command_runner.dart';
 import '../../domain/models/device.dart';
 
@@ -71,16 +72,21 @@ class SocketNetworkDeviceScanner implements NetworkDeviceScanner {
     this.ports = const [631, 9100, 515, 80, 443],
     this.timeout = const Duration(milliseconds: 350),
     SystemCommandRunner? commandRunner,
-  }) : _commandRunner = commandRunner ?? ProcessSystemCommandRunner();
+    NetworkScanBackend? backend,
+  }) : _backend =
+           backend ??
+           _SocketNetworkScanBackend(
+             commandRunner ?? ProcessSystemCommandRunner(),
+           );
 
   final List<int> ports;
   final Duration timeout;
-  final SystemCommandRunner _commandRunner;
+  final NetworkScanBackend _backend;
 
   @override
   Future<List<Device>> scan() async {
-    final hosts = await _localIpv4Hosts();
-    final gateway = await _defaultGateway();
+    final hosts = await _backend.localIpv4Hosts();
+    final gateway = await _backend.defaultGateway();
     final devices = <Device>[];
     for (var start = 0; start < hosts.length; start += 32) {
       final batch = hosts.skip(start).take(32);
@@ -93,16 +99,20 @@ class SocketNetworkDeviceScanner implements NetworkDeviceScanner {
   }
 
   Future<Device?> _scanHost(String host, String? gateway) async {
-    final openPorts = await _openPorts(host);
-    if (openPorts.isEmpty) {
+    final observation = await _backend.inspectHost(
+      host,
+      ports: ports,
+      timeout: timeout,
+    );
+    if (observation.openPorts.isEmpty) {
       return null;
     }
 
-    final name = await _resolveName(host);
+    final name = observation.name;
     final identity = name == host ? host : name;
     final classification = classifyNetworkDevice(
       identity: identity,
-      openPorts: openPorts,
+      openPorts: observation.openPorts,
       gateway: gateway,
       host: host,
     );
@@ -119,12 +129,18 @@ class SocketNetworkDeviceScanner implements NetworkDeviceScanner {
       type: classification.type,
       connection: DeviceConnection.network,
       status: DeviceStatus.active,
-      details: 'IP: $host; ports: ${openPorts.join(', ')}',
-      connectionPort: openPorts.join(', '),
+      details: 'IP: $host; ports: ${observation.openPorts.join(', ')}',
+      connectionPort: observation.openPorts.join(', '),
       vendor: name == host ? null : name.split(RegExp(r'[\s.-]')).first,
       additionalDetails: additionalDetails,
     );
   }
+}
+
+class _SocketNetworkScanBackend implements NetworkScanBackend {
+  _SocketNetworkScanBackend(this._commandRunner);
+
+  final SystemCommandRunner _commandRunner;
 
   Future<String?> _defaultGateway() async {
     final result = await _commandRunner.run('ip', ['route', 'show', 'default']);
@@ -134,7 +150,11 @@ class SocketNetworkDeviceScanner implements NetworkDeviceScanner {
     return match?.group(1);
   }
 
-  Future<List<String>> _localIpv4Hosts() async {
+  @override
+  Future<String?> defaultGateway() => _defaultGateway();
+
+  @override
+  Future<List<String>> localIpv4Hosts() async {
     try {
       final interfaces = await NetworkInterface.list(
         includeLoopback: false,
@@ -162,7 +182,22 @@ class SocketNetworkDeviceScanner implements NetworkDeviceScanner {
     }
   }
 
-  Future<List<int>> _openPorts(String host) async {
+  @override
+  Future<NetworkHostObservation> inspectHost(
+    String host, {
+    required List<int> ports,
+    required Duration timeout,
+  }) async {
+    final openPorts = await _openPorts(host, ports, timeout);
+    final name = openPorts.isEmpty ? host : await _resolveName(host);
+    return NetworkHostObservation(name: name, openPorts: openPorts);
+  }
+
+  Future<List<int>> _openPorts(
+    String host,
+    List<int> ports,
+    Duration timeout,
+  ) async {
     final results = await Future.wait(
       ports.map((port) async {
         try {
