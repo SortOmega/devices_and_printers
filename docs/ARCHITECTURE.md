@@ -89,6 +89,23 @@ in the device list. System-known printers and Bluetooth devices may remain
 visible when disconnected so users can distinguish saved devices from active
 devices.
 
+Local device changes on Linux are monitored through udev events for USB/DRM,
+PulseAudio/PipeWire events from `pactl subscribe`, and BlueZ signals from
+`dbus-monitor`. Start monitoring after the initial local-device load and
+debounce event bursts for 200 ms before refreshing. Event monitors are
+best-effort: keep a 30-second local refresh as a fallback for missed events or
+unavailable monitor commands. An event currently reconciles all local device
+sources through the repository; it does not query only the source that emitted
+the event. Keep network discovery independent: local refreshes preserve the
+network-device subset, and pending local refreshes must run after an active
+local refresh or network scan finishes.
+
+Represent `Device` and `DeviceComponent` equality structurally so unchanged
+discovery results do not notify the UI. Maintain a per-device listenable and
+build device cards lazily in a sliver grid. Update an individual card when its
+device data changes; rebuild list structure when devices are added or removed,
+or when the active sort/group keys change.
+
 On Linux, connected displays are discovered from DRM/sysfs connector state and
 EDID, with `xrandr` supplying active display-mode details when available.
 Treat generic display identities as monitors; classify televisions and Smart

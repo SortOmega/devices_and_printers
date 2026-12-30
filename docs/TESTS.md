@@ -58,6 +58,20 @@ widget tests when a ViewModel unit test can verify it more directly.
 Use integration tests for critical flows that cross multiple layers or depend
 on real platform behavior. Keep them focused and deterministic.
 
+### Reactive Device Updates
+
+Test Linux device-event monitoring with injected output streams rather than
+requiring host udev, audio, or BlueZ services. Cover relevant and irrelevant
+events, source errors, and debounced refreshes. ViewModel tests should verify
+that local refreshes preserve network devices and that a refresh deferred
+during another operation eventually runs. Exercise the local fallback
+independently of event delivery.
+
+Test structural equality for devices and components, and verify that changed
+device data notifies that device's listener without requiring a list-layout
+change. Widget tests should verify lazy card construction and that list
+structure still updates when membership or active sort/group keys change.
+
 ## Localization Test Coverage
 
 Localization changes must include tests for:
