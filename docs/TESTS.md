@@ -77,6 +77,9 @@ BlueZ metadata. Cover devices whose transport names differ but hardware
 identifiers match, exact model identity for phones, preservation of both
 transport components and their details, stable USB IDs across bus/device
 number changes, and ambiguous same-model devices that must remain separate.
+Widget tests should also select a merged device, switch its primary transport
+in refreshed data, and verify the card highlight and details panel stay with
+the same device in both directions.
 
 ## Localization Test Coverage
 

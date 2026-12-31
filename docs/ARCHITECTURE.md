@@ -104,7 +104,9 @@ Represent `Device` and `DeviceComponent` equality structurally so unchanged
 discovery results do not notify the UI. Maintain a per-device listenable and
 build device cards lazily in a sliver grid. Update an individual card when its
 device data changes; rebuild list structure when devices are added or removed,
-or when the active sort/group keys change.
+or when the active sort/group keys change. Preserve selection across transport
+changes by matching the selected device against its own ID and component IDs,
+not only the current primary transport's ID.
 
 Reconcile a Bluetooth peripheral with another local transport only when there
 is a shared hardware identifier or an exact model identity with compatible
