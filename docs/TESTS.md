@@ -72,6 +72,12 @@ device data notifies that device's listener without requiring a list-layout
 change. Widget tests should verify lazy card construction and that list
 structure still updates when membership or active sort/group keys change.
 
+Test cross-transport reconciliation with temporary sysfs fixtures and parsed
+BlueZ metadata. Cover devices whose transport names differ but hardware
+identifiers match, exact model identity for phones, preservation of both
+transport components and their details, stable USB IDs across bus/device
+number changes, and ambiguous same-model devices that must remain separate.
+
 ## Localization Test Coverage
 
 Localization changes must include tests for:

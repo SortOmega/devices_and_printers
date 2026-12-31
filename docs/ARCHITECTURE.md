@@ -106,6 +106,17 @@ build device cards lazily in a sliver grid. Update an individual card when its
 device data changes; rebuild list structure when devices are added or removed,
 or when the active sort/group keys change.
 
+Reconcile a Bluetooth peripheral with another local transport only when there
+is a shared hardware identifier or an exact model identity with compatible
+device types. Prefer USB sysfs vendor/product IDs and serial numbers, and
+BlueZ `Modalias` and device metadata; do not merge based on partial name
+overlap. Require a unique match across the discovered candidates; when multiple
+devices share the available identity, keep them separate. Keep one `Device`
+entry and retain each transport's identifiers, status, port, and source
+details in its `DeviceComponent`. Use stable USB IDs based on the serial number
+when available, otherwise the sysfs port path; bus/device numbers are only a
+fallback when sysfs identity is unavailable.
+
 On Linux, connected displays are discovered from DRM/sysfs connector state and
 EDID, with `xrandr` supplying active display-mode details when available.
 Treat generic display identities as monitors; classify televisions and Smart
