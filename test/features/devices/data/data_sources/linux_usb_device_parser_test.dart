@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:devices_and_printers/features/devices/data/data_sources/linux_usb_device_parser.dart';
+import 'package:devices_and_printers/features/devices/data/data_sources/linux_usb_port_discovery.dart';
 import 'package:devices_and_printers/features/devices/domain/models/device.dart';
 
 void main() {
@@ -11,7 +12,16 @@ void main() {
       'Bus 001 Device 008: ID 0bda:58f4 Integrated_Webcam_HD\n'
       'Bus 001 Device 009: ID 046d:0825 Logitech C920 Webcam\n',
       const [],
-      const {'1:8': '1-3.2'},
+      const {
+        '1:8': LinuxUsbDeviceInfo(
+          portPath: '1-3.2',
+          vendorId: '0bda',
+          productId: '58f4',
+          manufacturer: 'Realtek',
+          product: 'Integrated Webcam HD',
+          serialNumber: 'CAMERA-001',
+        ),
+      },
     );
 
     expect(devices, hasLength(2));
@@ -20,6 +30,10 @@ void main() {
     expect(integratedCamera.connection, DeviceConnection.integrated);
     expect(integratedCamera.connectionPort, '1-3.2');
     expect(integratedCamera.additionalDetails['usbPortPath'], '1-3.2');
+    expect(integratedCamera.id, 'usb:0bda:58f4:CAMERA-001');
+    expect(integratedCamera.additionalDetails['usbVendorId'], '0bda');
+    expect(integratedCamera.additionalDetails['usbProductId'], '58f4');
+    expect(integratedCamera.additionalDetails['usbSerialNumber'], 'CAMERA-001');
     expect(integratedCamera.details, contains('Bus 001 Device 008'));
 
     final externalCamera = devices.last;
@@ -49,5 +63,33 @@ void main() {
     expect(devices, hasLength(1));
     expect(devices.single.name, 'Keyboard');
     expect(devices.single.type, DeviceType.keyboard);
+  });
+
+  test('keeps a USB device ID stable when bus and device numbers change', () {
+    const usbInfo = LinuxUsbDeviceInfo(
+      portPath: '1-2',
+      vendorId: '1234',
+      productId: '5678',
+      serialNumber: 'KEYBOARD-01',
+    );
+    final firstConnection = parser.parse(
+      'Bus 001 Device 004: ID 1234:5678 Example Keyboard\n',
+      const [],
+      const {'1:4': usbInfo},
+    ).single;
+    final secondConnection = parser.parse(
+      'Bus 002 Device 009: ID 1234:5678 Example Keyboard\n',
+      const [],
+      const {
+        '2:9': LinuxUsbDeviceInfo(
+          portPath: '2-3',
+          vendorId: '1234',
+          productId: '5678',
+          serialNumber: 'KEYBOARD-01',
+        ),
+      },
+    ).single;
+
+    expect(secondConnection.id, firstConnection.id);
   });
 }

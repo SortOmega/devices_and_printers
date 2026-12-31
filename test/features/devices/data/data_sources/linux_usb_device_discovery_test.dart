@@ -21,6 +21,12 @@ void main() {
     await deviceDirectory.create();
     await File('${deviceDirectory.path}/busnum').writeAsString('1\n');
     await File('${deviceDirectory.path}/devnum').writeAsString('4\n');
+    await File('${deviceDirectory.path}/idVendor').writeAsString('1234\n');
+    await File('${deviceDirectory.path}/idProduct').writeAsString('5678\n');
+    await File('${deviceDirectory.path}/manufacturer')
+        .writeAsString('Example\n');
+    await File('${deviceDirectory.path}/product').writeAsString('Keyboard\n');
+    await File('${deviceDirectory.path}/serial').writeAsString('KEYBOARD-01\n');
     final discovery = LinuxUsbDeviceDiscovery(
       portDiscovery: LinuxUsbPortDiscovery(
         devicesDirectory: usbDevicesDirectory,
@@ -36,6 +42,9 @@ void main() {
     expect(devices.single.type, DeviceType.keyboard);
     expect(devices.single.connectionPort, '1-2.3');
     expect(devices.single.additionalDetails['usbPortPath'], '1-2.3');
+    expect(devices.single.id, 'usb:1234:5678:KEYBOARD-01');
+    expect(devices.single.vendor, 'Example');
+    expect(devices.single.additionalDetails['usbProduct'], 'Keyboard');
   });
 
   test('keeps the lsusb location when sysfs has no device mapping', () async {
@@ -52,5 +61,7 @@ void main() {
 
     expect(devices.single.connectionPort, 'Bus 001 Device 004');
     expect(devices.single.additionalDetails['usbPortPath'], isNull);
+    expect(devices.single.additionalDetails['usbVendorId'], '1234');
+    expect(devices.single.additionalDetails['usbProductId'], '5678');
   });
 }

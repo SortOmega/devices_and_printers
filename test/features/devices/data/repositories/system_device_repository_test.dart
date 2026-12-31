@@ -146,6 +146,127 @@ void main() {
     },
   );
 
+  test(
+    'reconciles DualSense and phone transports using hardware metadata',
+    () async {
+      final sysfsDirectory = await Directory.systemTemp.createTemp(
+        'usb-identities-',
+      );
+      addTearDown(() => sysfsDirectory.delete(recursive: true));
+      await _createUsbFixture(
+        sysfsDirectory,
+        path: '1-1',
+        bus: 1,
+        device: 10,
+        vendorId: '054c',
+        productId: '0ce6',
+        manufacturer: 'Sony Interactive Entertainment',
+        product: 'Wireless Controller',
+        serial: 'DUALSENSE-001',
+      );
+      await _createUsbFixture(
+        sysfsDirectory,
+        path: '1-2',
+        bus: 1,
+        device: 11,
+        vendorId: '18d1',
+        productId: '4ee7',
+        manufacturer: 'Google Inc.',
+        product: 'Pixel 8',
+        serial: 'PIXEL-001',
+      );
+
+      final repository = SystemDeviceRepository(
+        commandRunner: FakeCommandRunner({
+          'lpstat': const CommandResult(stdout: '', stderr: '', exitCode: 0),
+          'lsusb': const CommandResult(
+            stdout:
+                'Bus 001 Device 010: ID 054c:0ce6 Sony Interactive Entertainment Wireless Controller\n'
+                'Bus 001 Device 011: ID 18d1:4ee7 Google Inc. Pixel 8\n',
+            stderr: '',
+            exitCode: 0,
+          ),
+          'bluetoothctl devices': const CommandResult(
+            stdout:
+                'Device AA:BB:CC:DD:EE:10 DualSense Wireless Controller\n'
+                'Device AA:BB:CC:DD:EE:11 Pixel 8\n',
+            stderr: '',
+            exitCode: 0,
+          ),
+          'bluetoothctl devices Connected': const CommandResult(
+            stdout:
+                'Device AA:BB:CC:DD:EE:10 DualSense Wireless Controller\n'
+                'Device AA:BB:CC:DD:EE:11 Pixel 8\n',
+            stderr: '',
+            exitCode: 0,
+          ),
+          'bluetoothctl info AA:BB:CC:DD:EE:10': const CommandResult(
+            stdout:
+                'Device AA:BB:CC:DD:EE:10 (AA:BB:CC:DD:EE:10)\n'
+                '\tName: DualSense Wireless Controller\n'
+                '\tIcon: input-gaming\n'
+                '\tModalias: usb:v054Cp0CE6d0100\n'
+                '\tUUID: Human Interface Device (00001124-0000-1000-8000-00805f9b34fb)\n',
+            stderr: '',
+            exitCode: 0,
+          ),
+          'bluetoothctl info AA:BB:CC:DD:EE:11': const CommandResult(
+            stdout:
+                'Device AA:BB:CC:DD:EE:11 (AA:BB:CC:DD:EE:11)\n'
+                '\tName: Pixel 8\n'
+                '\tIcon: phone\n'
+                '\tUUID: Phonebook Access Server (0000112f-0000-1000-8000-00805f9b34fb)\n',
+            stderr: '',
+            exitCode: 0,
+          ),
+        }),
+        usbPortDiscovery: LinuxUsbPortDiscovery(
+          devicesDirectory: sysfsDirectory,
+        ),
+      );
+
+      final devices = await repository.getDevices();
+
+      expect(devices, hasLength(2));
+      final dualSense = devices.singleWhere(
+        (device) => device.type == DeviceType.gameConsole,
+      );
+      expect(dualSense.hasBluetoothConnection, isTrue);
+      expect(dualSense.components, hasLength(2));
+      expect(dualSense.id, contains('DUALSENSE-001'));
+      final dualSenseBluetooth = dualSense.components.singleWhere(
+        (component) => component.connection == DeviceConnection.bluetooth,
+      );
+      expect(
+        dualSenseBluetooth.additionalDetails['bluetoothModalias'],
+        'usb:v054Cp0CE6d0100',
+      );
+      expect(
+        dualSenseBluetooth.details,
+        contains('00001124-0000-1000-8000-00805f9b34fb'),
+      );
+      final dualSenseUsb = dualSense.components.singleWhere(
+        (component) => component.connection == DeviceConnection.usb,
+      );
+      expect(dualSenseUsb.additionalDetails['usbVendorId'], '054c');
+      expect(dualSenseUsb.additionalDetails['usbProductId'], '0ce6');
+      expect(
+        dualSenseUsb.additionalDetails['usbSerialNumber'],
+        'DUALSENSE-001',
+      );
+
+      final phone = devices.singleWhere(
+        (device) => device.type == DeviceType.phone,
+      );
+      expect(phone.hasBluetoothConnection, isTrue);
+      expect(phone.components, hasLength(2));
+      expect(
+        phone.components.map((component) => component.connection).toSet(),
+        {DeviceConnection.usb, DeviceConnection.bluetooth},
+      );
+    },
+  );
+
   test('classifies common USB game consoles', () async {
     final repository = SystemDeviceRepository(
       commandRunner: FakeCommandRunner({
@@ -453,4 +574,32 @@ void main() {
       isTrue,
     );
   });
+}
+
+Future<void> _createUsbFixture(
+  Directory root, {
+  required String path,
+  required int bus,
+  required int device,
+  required String vendorId,
+  required String productId,
+  required String manufacturer,
+  required String product,
+  required String serial,
+}) async {
+  final deviceDirectory = Directory('${root.path}/$path');
+  await deviceDirectory.create();
+  final attributes = {
+    'busnum': '$bus',
+    'devnum': '$device',
+    'idVendor': vendorId,
+    'idProduct': productId,
+    'manufacturer': manufacturer,
+    'product': product,
+    'serial': serial,
+  };
+  for (final entry in attributes.entries) {
+    await File('${deviceDirectory.path}/${entry.key}')
+        .writeAsString(entry.value);
+  }
 }

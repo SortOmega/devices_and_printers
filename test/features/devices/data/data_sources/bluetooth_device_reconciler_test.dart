@@ -12,6 +12,7 @@ void main() {
       type: DeviceType.keyboard,
       connection: DeviceConnection.bluetooth,
       status: DeviceStatus.disconnected,
+      additionalDetails: {'bluetoothModalias': 'usb:v1234p5678d0100'},
     );
     const usbKeyboard = Device(
       id: 'usb:keyboard',
@@ -19,6 +20,7 @@ void main() {
       type: DeviceType.keyboard,
       connection: DeviceConnection.usb,
       status: DeviceStatus.active,
+      additionalDetails: {'usbVendorId': '1234', 'usbProductId': '5678'},
     );
     const networkKeyboard = Device(
       id: 'network:keyboard',
@@ -103,6 +105,7 @@ void main() {
       type: DeviceType.gameConsole,
       connection: DeviceConnection.bluetooth,
       status: DeviceStatus.active,
+      additionalDetails: {'bluetoothModalias': 'usb:v054Cp0CE6d0100'},
     );
     const localController = Device(
       id: 'usb:controller',
@@ -110,6 +113,7 @@ void main() {
       type: DeviceType.unknown,
       connection: DeviceConnection.usb,
       status: DeviceStatus.active,
+      additionalDetails: {'usbVendorId': '054c', 'usbProductId': '0ce6'},
     );
 
     final devices = reconciler.mergeEquivalentDevices([
@@ -120,5 +124,102 @@ void main() {
     expect(devices, hasLength(1));
     expect(devices.single.type, DeviceType.gameConsole);
     expect(devices.single.hasBluetoothConnection, isTrue);
+  });
+
+  test(
+    'matches different names using Bluetooth modalias and USB identifiers',
+    () {
+      const bluetoothController = Device(
+        id: 'bluetooth:AA:BB:CC:DD:EE:05',
+        name: 'DualSense Wireless Controller',
+        type: DeviceType.gameConsole,
+        connection: DeviceConnection.bluetooth,
+        status: DeviceStatus.active,
+        additionalDetails: {'bluetoothModalias': 'usb:v054Cp0CE6d0100'},
+      );
+      const usbController = Device(
+        id: 'usb:054c:0ce6:DUALSENSE-001',
+        name: 'Sony Interactive Entertainment Wireless Controller',
+        type: DeviceType.unknown,
+        connection: DeviceConnection.usb,
+        status: DeviceStatus.active,
+        additionalDetails: {'usbVendorId': '054c', 'usbProductId': '0ce6'},
+      );
+
+      final devices = reconciler.mergeEquivalentDevices([
+        bluetoothController,
+        usbController,
+      ]);
+
+      expect(devices, hasLength(1));
+      expect(devices.single.id, usbController.id);
+      expect(devices.single.type, DeviceType.gameConsole);
+      expect(devices.single.components, hasLength(2));
+    },
+  );
+
+  test('does not merge when hardware identity is ambiguous', () {
+    const bluetoothController = Device(
+      id: 'bluetooth:AA:BB:CC:DD:EE:06',
+      name: 'DualSense Wireless Controller',
+      type: DeviceType.gameConsole,
+      connection: DeviceConnection.bluetooth,
+      status: DeviceStatus.active,
+      additionalDetails: {'bluetoothModalias': 'usb:v054Cp0CE6d0100'},
+    );
+    const firstUsbController = Device(
+      id: 'usb:054c:0ce6:one',
+      name: 'Sony Wireless Controller A',
+      type: DeviceType.gameConsole,
+      connection: DeviceConnection.usb,
+      status: DeviceStatus.active,
+      additionalDetails: {'usbVendorId': '054c', 'usbProductId': '0ce6'},
+    );
+    const secondUsbController = Device(
+      id: 'usb:054c:0ce6:two',
+      name: 'Sony Wireless Controller B',
+      type: DeviceType.gameConsole,
+      connection: DeviceConnection.usb,
+      status: DeviceStatus.active,
+      additionalDetails: {'usbVendorId': '054c', 'usbProductId': '0ce6'},
+    );
+
+    final devices = reconciler.mergeEquivalentDevices([
+      bluetoothController,
+      firstUsbController,
+      secondUsbController,
+    ]);
+
+    expect(devices, hasLength(3));
+    expect(devices.map((device) => device.id), [
+      bluetoothController.id,
+      firstUsbController.id,
+      secondUsbController.id,
+    ]);
+    expect(devices.every((device) => device.components.isEmpty), isTrue);
+  });
+
+  test('does not merge exact names without an identity signal', () {
+    const bluetoothKeyboard = Device(
+      id: 'bluetooth:AA:BB:CC:DD:EE:07',
+      name: 'Office Keyboard',
+      type: DeviceType.keyboard,
+      connection: DeviceConnection.bluetooth,
+      status: DeviceStatus.active,
+    );
+    const usbKeyboard = Device(
+      id: 'usb:keyboard',
+      name: 'Office Keyboard',
+      type: DeviceType.keyboard,
+      connection: DeviceConnection.usb,
+      status: DeviceStatus.active,
+    );
+
+    final devices = reconciler.mergeEquivalentDevices([
+      bluetoothKeyboard,
+      usbKeyboard,
+    ]);
+
+    expect(devices, hasLength(2));
   });
 }
