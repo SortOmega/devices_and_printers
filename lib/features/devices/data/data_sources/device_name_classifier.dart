@@ -73,7 +73,21 @@ class DeviceNameClassifier {
     if (_containsAny(normalizedName, ['camera', 'webcam'])) {
       return DeviceType.camera;
     }
-    if (_containsAny(normalizedName, ['phone', 'mobile', 'galaxy', 'iphone'])) {
+    if (_containsAny(normalizedName, [
+      'phone',
+      'mobile',
+      'smartphone',
+      'android',
+      'pixel',
+      'galaxy',
+      'iphone',
+      'oneplus',
+      'xiaomi',
+      'huawei',
+      'motorola',
+      'oppo',
+      'vivo',
+    ])) {
       return DeviceType.phone;
     }
     if (_containsAny(normalizedName, ['drive', 'storage', 'disk'])) {

@@ -1,5 +1,6 @@
 import '../../domain/models/device.dart';
 import 'device_name_classifier.dart';
+import 'linux_usb_port_discovery.dart';
 
 class LinuxUsbDeviceParser {
   const LinuxUsbDeviceParser();
@@ -9,7 +10,7 @@ class LinuxUsbDeviceParser {
   List<Device> parse(
     String output,
     List<Device> printers,
-    Map<String, String> usbPortPaths,
+    Map<String, LinuxUsbDeviceInfo> devicesByAddress,
   ) {
     final devices = <Device>[];
     for (final line in output.split('\n')) {
@@ -25,8 +26,15 @@ class LinuxUsbDeviceParser {
       }
 
       final configuredPrinterType = _configuredUsbPrinterType(name, printers);
+      final address = _usbAddress(trimmed);
+      final usbInfo = address == null ? null : devicesByAddress[address];
+      final classificationName = [
+        usbInfo?.manufacturer,
+        usbInfo?.product,
+        name,
+      ].whereType<String>().join(' ');
       final type =
-          _nameClassifier.classify(name) ??
+          _nameClassifier.classify(classificationName) ??
           configuredPrinterType ??
           DeviceType.unknown;
       if (type != DeviceType.unknown && configuredPrinterType != null) {
@@ -34,12 +42,27 @@ class LinuxUsbDeviceParser {
       }
 
       final isIntegratedCamera =
-          type == DeviceType.camera && _nameClassifier.isIntegratedCamera(name);
-      final address = _usbAddress(trimmed);
-      final usbPortPath = address == null ? null : usbPortPaths[address];
+          type == DeviceType.camera &&
+          _nameClassifier.isIntegratedCamera(classificationName);
+      final usbPortPath = usbInfo?.portPath;
+      final serialNumber = usbInfo?.serialNumber;
+      final lsusbId = _usbId(trimmed);
+      final lsusbIdParts = lsusbId?.split(':');
+      final vendorId =
+          usbInfo?.vendorId?.toLowerCase() ??
+          (lsusbIdParts == null ? null : lsusbIdParts[0]);
+      final productId =
+          usbInfo?.productId?.toLowerCase() ??
+          (lsusbIdParts == null ? null : lsusbIdParts[1]);
+      final stableId =
+          serialNumber != null && vendorId != null && productId != null
+          ? 'usb:$vendorId:$productId:$serialNumber'
+          : usbPortPath != null
+          ? 'usb:$usbPortPath'
+          : 'usb:${trimmed.hashCode}';
       devices.add(
         Device(
-          id: 'usb:${trimmed.hashCode}',
+          id: stableId,
           name: name,
           type: type,
           connection: isIntegratedCamera
@@ -47,9 +70,14 @@ class LinuxUsbDeviceParser {
               : DeviceConnection.usb,
           status: DeviceStatus.active,
           details: trimmed,
-          vendor: _usbVendor(trimmed),
+          vendor: usbInfo?.manufacturer ?? _usbVendor(trimmed),
           connectionPort: usbPortPath ?? _usbLocation(trimmed),
-          additionalDetails: {'usbPortPath': ?usbPortPath},
+          additionalDetails: {
+            ...?usbInfo?.additionalDetails,
+            'usbVendorId': ?vendorId,
+            'usbProductId': ?productId,
+            'usbLsusbId': ?lsusbId,
+          },
         ),
       );
     }
@@ -128,5 +156,12 @@ class LinuxUsbDeviceParser {
     final match = RegExp(r'^Bus\s+(\d+)\s+Device\s+(\d+):').firstMatch(line);
     if (match == null) return null;
     return '${int.parse(match.group(1)!)}:${int.parse(match.group(2)!)}';
+  }
+
+  String? _usbId(String line) {
+    return RegExp(r'\bID\s+([0-9a-fA-F]{4}:[0-9a-fA-F]{4})\b')
+        .firstMatch(line)
+        ?.group(1)
+        ?.toLowerCase();
   }
 }

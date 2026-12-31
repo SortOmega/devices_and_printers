@@ -13,7 +13,7 @@ class LinuxUsbDeviceDiscovery {
     String lsusbOutput, {
     required List<Device> printers,
   }) async {
-    final usbPortPaths = await _portDiscovery.discover();
-    return _parser.parse(lsusbOutput, printers, usbPortPaths);
+    final devicesByAddress = await _portDiscovery.discover();
+    return _parser.parse(lsusbOutput, printers, devicesByAddress);
   }
 }

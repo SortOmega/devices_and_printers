@@ -626,6 +626,150 @@ abstract class AppLocalizations {
   /// **'Internal USB port'**
   String get usbPortPath;
 
+  /// No description provided for @usbVendorId.
+  ///
+  /// In en, this message translates to:
+  /// **'USB vendor ID'**
+  String get usbVendorId;
+
+  /// No description provided for @usbProductId.
+  ///
+  /// In en, this message translates to:
+  /// **'USB product ID'**
+  String get usbProductId;
+
+  /// No description provided for @usbManufacturer.
+  ///
+  /// In en, this message translates to:
+  /// **'USB manufacturer'**
+  String get usbManufacturer;
+
+  /// No description provided for @usbProduct.
+  ///
+  /// In en, this message translates to:
+  /// **'USB product'**
+  String get usbProduct;
+
+  /// No description provided for @usbSerialNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'USB serial number'**
+  String get usbSerialNumber;
+
+  /// No description provided for @usbDeviceClass.
+  ///
+  /// In en, this message translates to:
+  /// **'USB device class'**
+  String get usbDeviceClass;
+
+  /// No description provided for @usbDeviceSubClass.
+  ///
+  /// In en, this message translates to:
+  /// **'USB device subclass'**
+  String get usbDeviceSubClass;
+
+  /// No description provided for @usbDeviceProtocol.
+  ///
+  /// In en, this message translates to:
+  /// **'USB device protocol'**
+  String get usbDeviceProtocol;
+
+  /// No description provided for @usbSpeed.
+  ///
+  /// In en, this message translates to:
+  /// **'USB speed'**
+  String get usbSpeed;
+
+  /// No description provided for @usbVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'USB version'**
+  String get usbVersion;
+
+  /// No description provided for @usbHardwareId.
+  ///
+  /// In en, this message translates to:
+  /// **'USB hardware ID'**
+  String get usbHardwareId;
+
+  /// No description provided for @bluetoothAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Bluetooth address'**
+  String get bluetoothAddress;
+
+  /// No description provided for @bluetoothIcon.
+  ///
+  /// In en, this message translates to:
+  /// **'Bluetooth icon'**
+  String get bluetoothIcon;
+
+  /// No description provided for @bluetoothClass.
+  ///
+  /// In en, this message translates to:
+  /// **'Bluetooth class'**
+  String get bluetoothClass;
+
+  /// No description provided for @bluetoothName.
+  ///
+  /// In en, this message translates to:
+  /// **'Bluetooth name'**
+  String get bluetoothName;
+
+  /// No description provided for @bluetoothAlias.
+  ///
+  /// In en, this message translates to:
+  /// **'Bluetooth alias'**
+  String get bluetoothAlias;
+
+  /// No description provided for @bluetoothModalias.
+  ///
+  /// In en, this message translates to:
+  /// **'Bluetooth modalias'**
+  String get bluetoothModalias;
+
+  /// No description provided for @bluetoothAppearance.
+  ///
+  /// In en, this message translates to:
+  /// **'Bluetooth appearance'**
+  String get bluetoothAppearance;
+
+  /// No description provided for @bluetoothSerialNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Bluetooth serial number'**
+  String get bluetoothSerialNumber;
+
+  /// No description provided for @bluetoothVendorId.
+  ///
+  /// In en, this message translates to:
+  /// **'Bluetooth vendor ID'**
+  String get bluetoothVendorId;
+
+  /// No description provided for @bluetoothProductId.
+  ///
+  /// In en, this message translates to:
+  /// **'Bluetooth product ID'**
+  String get bluetoothProductId;
+
+  /// No description provided for @bluetoothManufacturerData.
+  ///
+  /// In en, this message translates to:
+  /// **'Bluetooth manufacturer data'**
+  String get bluetoothManufacturerData;
+
+  /// No description provided for @bluetoothServiceData.
+  ///
+  /// In en, this message translates to:
+  /// **'Bluetooth service data'**
+  String get bluetoothServiceData;
+
+  /// No description provided for @bluetoothUuids.
+  ///
+  /// In en, this message translates to:
+  /// **'Bluetooth service UUIDs'**
+  String get bluetoothUuids;
+
   /// No description provided for @deviceVendor.
   ///
   /// In en, this message translates to:

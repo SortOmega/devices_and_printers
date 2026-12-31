@@ -282,6 +282,78 @@ class AppLocalizationsEn extends AppLocalizations {
   String get usbPortPath => 'Internal USB port';
 
   @override
+  String get usbVendorId => 'USB vendor ID';
+
+  @override
+  String get usbProductId => 'USB product ID';
+
+  @override
+  String get usbManufacturer => 'USB manufacturer';
+
+  @override
+  String get usbProduct => 'USB product';
+
+  @override
+  String get usbSerialNumber => 'USB serial number';
+
+  @override
+  String get usbDeviceClass => 'USB device class';
+
+  @override
+  String get usbDeviceSubClass => 'USB device subclass';
+
+  @override
+  String get usbDeviceProtocol => 'USB device protocol';
+
+  @override
+  String get usbSpeed => 'USB speed';
+
+  @override
+  String get usbVersion => 'USB version';
+
+  @override
+  String get usbHardwareId => 'USB hardware ID';
+
+  @override
+  String get bluetoothAddress => 'Bluetooth address';
+
+  @override
+  String get bluetoothIcon => 'Bluetooth icon';
+
+  @override
+  String get bluetoothClass => 'Bluetooth class';
+
+  @override
+  String get bluetoothName => 'Bluetooth name';
+
+  @override
+  String get bluetoothAlias => 'Bluetooth alias';
+
+  @override
+  String get bluetoothModalias => 'Bluetooth modalias';
+
+  @override
+  String get bluetoothAppearance => 'Bluetooth appearance';
+
+  @override
+  String get bluetoothSerialNumber => 'Bluetooth serial number';
+
+  @override
+  String get bluetoothVendorId => 'Bluetooth vendor ID';
+
+  @override
+  String get bluetoothProductId => 'Bluetooth product ID';
+
+  @override
+  String get bluetoothManufacturerData => 'Bluetooth manufacturer data';
+
+  @override
+  String get bluetoothServiceData => 'Bluetooth service data';
+
+  @override
+  String get bluetoothUuids => 'Bluetooth service UUIDs';
+
+  @override
   String get deviceVendor => 'Provider';
 
   @override
