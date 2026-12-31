@@ -81,22 +81,24 @@ class _DeviceListScreenState extends State<DeviceListScreen> {
   }
 
   void _toggleSelection(String deviceId) {
+    final device = widget.viewModel.devices
+        .where((device) => device.id == deviceId)
+        .firstOrNull;
+    if (device == null) return;
     setState(() {
-      if (_selectedDeviceIds.contains(deviceId)) {
-        _selectedDeviceIds.remove(deviceId);
+      if (device.identityIds.any(_selectedDeviceIds.contains)) {
+        _selectedDeviceIds.clear();
       } else {
         _selectedDeviceIds
           ..clear()
-          ..add(deviceId);
+          ..addAll(device.identityIds);
       }
     });
   }
 
   Device? get _selectedDevice {
-    final selectedId = _selectedDeviceIds.firstOrNull;
-    if (selectedId == null) return null;
     for (final device in widget.viewModel.devices) {
-      if (device.id == selectedId) return device;
+      if (device.identityIds.any(_selectedDeviceIds.contains)) return device;
     }
     return null;
   }

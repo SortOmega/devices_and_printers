@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:devices_and_printers/features/devices/domain/models/device.dart';
 import 'package:devices_and_printers/features/devices/data/data_sources/network_device_scanner.dart';
+import 'package:devices_and_printers/features/devices/data/data_sources/linux_device_change_monitor.dart';
 import 'package:devices_and_printers/features/devices/domain/repositories/device_repository.dart';
 import 'package:devices_and_printers/features/devices/presentation/view_models/device_list_view_model.dart';
 import 'package:devices_and_printers/features/devices/presentation/widgets/windows/devices_window.dart';
@@ -413,6 +414,91 @@ void main() {
     expect(selectedCards, hasLength(1));
   });
 
+  testWidgets('keeps selection when a device switches its primary transport', (
+    WidgetTester tester,
+  ) async {
+    const bluetoothId = 'bluetooth:AA:BB:CC:DD:EE:10';
+    const usbId = 'usb:054c:0ce6:DUALSENSE-001';
+    const usbComponent = DeviceComponent(
+      id: usbId,
+      name: 'DualSense Wireless Controller',
+      type: DeviceType.gameConsole,
+      connection: DeviceConnection.usb,
+      status: DeviceStatus.active,
+    );
+    const bluetoothComponent = DeviceComponent(
+      id: bluetoothId,
+      name: 'DualSense Wireless Controller',
+      type: DeviceType.gameConsole,
+      connection: DeviceConnection.bluetooth,
+      status: DeviceStatus.active,
+    );
+    const mergedDevice = Device(
+      id: usbId,
+      name: 'DualSense Wireless Controller',
+      type: DeviceType.gameConsole,
+      connection: DeviceConnection.usb,
+      status: DeviceStatus.active,
+      components: [usbComponent, bluetoothComponent],
+    );
+    const bluetoothDevice = Device(
+      id: bluetoothId,
+      name: 'DualSense Wireless Controller',
+      type: DeviceType.gameConsole,
+      connection: DeviceConnection.bluetooth,
+      status: DeviceStatus.active,
+    );
+    final repository = _MutableDeviceRepository([mergedDevice]);
+    final monitor = _FakeDeviceChangeMonitor();
+    final viewModel = DeviceListViewModel(
+      repository,
+      null,
+      null,
+      null,
+      const [],
+      monitor,
+    );
+    await viewModel.loadDevices();
+    await tester.pumpWidget(
+      localizedApp(DeviceListScreen(viewModel: viewModel)),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('DualSense Wireless Controller').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Device ID'), findsOneWidget);
+
+    repository.devices = const [bluetoothDevice];
+    monitor.emitChange();
+    await tester.pump(const Duration(milliseconds: 250));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Device ID'), findsOneWidget);
+    expect(find.text(bluetoothId), findsOneWidget);
+    var selectedCard = tester.widget<AnimatedContainer>(
+      find.byKey(const ValueKey(bluetoothId)),
+    );
+    expect(
+      (selectedCard.decoration! as BoxDecoration).border!.top.color,
+      isNot(Colors.transparent),
+    );
+
+    repository.devices = const [mergedDevice];
+    monitor.emitChange();
+    await tester.pump(const Duration(milliseconds: 250));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Device ID'), findsOneWidget);
+    expect(find.text(usbId), findsOneWidget);
+    selectedCard = tester.widget<AnimatedContainer>(
+      find.byKey(const ValueKey(usbId)),
+    );
+    expect(
+      (selectedCard.decoration! as BoxDecoration).border!.top.color,
+      isNot(Colors.transparent),
+    );
+  });
+
   testWidgets('switches between the devices and about pages', (
     WidgetTester tester,
   ) async {
@@ -575,4 +661,28 @@ class _PendingNetworkScanner implements NetworkDeviceScanner {
 
   @override
   Future<List<Device>> scan() => _completer.future;
+}
+
+class _MutableDeviceRepository implements DeviceRepository {
+  _MutableDeviceRepository(this.devices);
+
+  List<Device> devices;
+
+  @override
+  Future<List<Device>> getDevices() async => devices;
+}
+
+class _FakeDeviceChangeMonitor implements LocalDeviceChangeMonitor {
+  final StreamController<void> _changes = StreamController<void>.broadcast();
+
+  @override
+  Stream<void> get changes => _changes.stream;
+
+  @override
+  void start() {}
+
+  void emitChange() => _changes.add(null);
+
+  @override
+  Future<void> dispose() => _changes.close();
 }

@@ -49,7 +49,9 @@ class DeviceGroup extends StatelessWidget {
                         valueListenable: deviceListenable(deviceId),
                         builder: (context, device, _) => DeviceCard(
                           device: device,
-                          isSelected: selectedDeviceIds.contains(deviceId),
+                          isSelected: device.identityIds.any(
+                            selectedDeviceIds.contains,
+                          ),
                           onSelected: onDeviceSelected,
                           width: constraints.maxWidth < 156
                               ? constraints.maxWidth

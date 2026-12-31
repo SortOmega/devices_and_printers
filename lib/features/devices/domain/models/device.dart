@@ -120,6 +120,11 @@ class Device {
         (component) => component.connection == DeviceConnection.bluetooth,
       );
 
+  Set<String> get identityIds => {
+    id,
+    ...components.map((component) => component.id),
+  };
+
   Device copyWith({List<DeviceComponent>? components}) {
     return Device(
       id: id,

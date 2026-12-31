@@ -65,4 +65,35 @@ void main() {
 
     expect(active, isNot(disconnected));
   });
+
+  test('includes transport component IDs in the device identity set', () {
+    const device = Device(
+      id: 'usb:054c:0ce6:DUALSENSE-001',
+      name: 'DualSense Wireless Controller',
+      type: DeviceType.gameConsole,
+      connection: DeviceConnection.usb,
+      status: DeviceStatus.active,
+      components: [
+        DeviceComponent(
+          id: 'usb:054c:0ce6:DUALSENSE-001',
+          name: 'DualSense USB',
+          type: DeviceType.gameConsole,
+          connection: DeviceConnection.usb,
+          status: DeviceStatus.active,
+        ),
+        DeviceComponent(
+          id: 'bluetooth:AA:BB:CC:DD:EE:10',
+          name: 'DualSense Bluetooth',
+          type: DeviceType.gameConsole,
+          connection: DeviceConnection.bluetooth,
+          status: DeviceStatus.disconnected,
+        ),
+      ],
+    );
+
+    expect(device.identityIds, {
+      'usb:054c:0ce6:DUALSENSE-001',
+      'bluetooth:AA:BB:CC:DD:EE:10',
+    });
+  });
 }
